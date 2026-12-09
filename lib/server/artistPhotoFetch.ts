@@ -65,6 +65,10 @@ function titleMatches(title: string, name: string): boolean {
   const n = norm(name);
   if (!t || !n) return false;
   if (t !== n) return false;
+  // A disambiguated alias ("Arbovirus (Bangladeshi band)") must match
+  // that exact page, not a same-named foreign artist's page.
+  if (name.includes("("))
+    return title.trim().toLowerCase().startsWith(name.trim().toLowerCase());
   return title.trim().toLowerCase() === name.trim().toLowerCase() ||
     title.trim().toLowerCase().startsWith(`${name.trim().toLowerCase()} (`) ||
     norm(title.replace(/\(.*?\)/g, "")) === n;
