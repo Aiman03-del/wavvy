@@ -41,6 +41,8 @@ import Logo from "@/components/Logo";
 import { PlaylistMenu, fmt, useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
 import ShareButton from "@/components/ShareButton";
+import { matchesSearch } from "@/lib/search";
+import { artistSlug } from "@/lib/artists";
 
 const THEMES = [
   { id: "blue", label: "Blue", dot: "#2f7fb3" },
@@ -65,11 +67,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const player = usePlayer();
   const lib = useLibrary();
-  const { tracks, track, user, setUser, myPlaylists, setMyPlaylists, liked, toggleLike, notice, showNotice, createPlaylist, menuTrack, setMenuTrack, toggle } = lib;
+  const { tracks, track, artists, user, setUser, myPlaylists, setMyPlaylists, liked, toggleLike, notice, showNotice, createPlaylist, menuTrack, setMenuTrack, toggle, playTrack } = lib;
   const { playing, time, duration, volume, muted, shuffle, repeat } = player;
   const { setVolume, setMuted, setShuffle, setRepeat } = player;
   const [theme, setTheme] = useState("blue");
   const [search, setSearch] = useState("");
+  const [searchFocus, setSearchFocus] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setMenuOpen(false); }, [pathname]);
@@ -191,22 +194,90 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     />
   );
 
+  const searchQuery = search.trim();
+  const songHits = searchQuery
+    ? tracks.filter((t) => matchesSearch(searchQuery, t.title, t.artist, t.album)).slice(0, 6)
+    : [];
+  const artistHits = searchQuery
+    ? artists.filter((a) => matchesSearch(searchQuery, a.name)).slice(0, 3)
+    : [];
+
   const searchForm = (className: string) => (
     <form
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
-        router.push(search.trim() ? `/trending?q=${encodeURIComponent(search.trim())}` : "/trending");
+        setSearchFocus(false);
+        router.push(searchQuery ? `/trending?q=${encodeURIComponent(searchQuery)}` : "/trending");
       }}
     >
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-[#a8bed8]" />
+      <Search className="pointer-events-none absolute left-3.5 top-[21px] h-4.5 w-4.5 -translate-y-1/2 text-[#a8bed8]" />
       <input
+        type="search"
+        enterKeyHint="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
+        onFocus={() => setSearchFocus(true)}
+        onBlur={() => window.setTimeout(() => setSearchFocus(false), 180)}
         placeholder="Search songs, artists…"
         aria-label="Search songs and artists"
         className="w-full rounded-md border border-[#22405f] bg-[#10263f] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-[#7f97b5] focus:border-[var(--accent2)] focus:outline-none"
       />
+      {searchFocus && searchQuery && (
+        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-[70vh] overflow-y-auto rounded-xl border border-[#22405f] bg-[#0e2438] p-1.5 shadow-xl md:left-auto md:right-0 md:w-[360px]">
+          {artistHits.map((a) => (
+            <button
+              key={a.name}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setSearchFocus(false); router.push(`/artist/${artistSlug(a.name)}`); }}
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-[#14304d]"
+            >
+              <Users className="h-4 w-4 shrink-0 text-[#a8bed8]" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-white">{a.name}</span>
+                <span className="block text-xs text-[#a8bed8]">Artist · {a.count} song{a.count === 1 ? "" : "s"}</span>
+              </span>
+            </button>
+          ))}
+          {songHits.map((t, i) => (
+            <button
+              key={t.id}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setSearchFocus(false); playTrack(songHits, i); }}
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-[#14304d]"
+            >
+              <Cover track={t} className="aspect-video h-9 shrink-0 rounded-sm" letterClass="hidden" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-white">{t.title}</span>
+                <span className="block truncate text-xs text-[#a8bed8]">{t.artist}</span>
+              </span>
+              <Play className="h-4 w-4 shrink-0 text-[#a8bed8]" />
+            </button>
+          ))}
+          {!songHits.length && !artistHits.length && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setSearchFocus(false); router.push(`/agent?q=${encodeURIComponent(searchQuery)}`); }}
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-[#14304d]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent2)]" />
+              <span className="text-sm text-white">Not in Wavvy — <b>Ask AI</b> to find &ldquo;{searchQuery}&rdquo;</span>
+            </button>
+          )}
+          {(songHits.length > 0 || artistHits.length > 0) && (
+            <button
+              type="submit"
+              onMouseDown={(e) => e.preventDefault()}
+              className="mt-1 w-full rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-[var(--accent2)] hover:bg-[#14304d]"
+            >
+              See all results for &ldquo;{searchQuery}&rdquo;
+            </button>
+          )}
+        </div>
+      )}
     </form>
   );
 

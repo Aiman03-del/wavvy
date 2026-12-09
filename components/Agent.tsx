@@ -111,10 +111,11 @@ export default function Agent() {
     player.playQueue(results.map(toTrack), results.indexOf(v));
   };
 
-  const search = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const isLink = /youtu\.?be/.test(song);
-    const q = isLink ? song.trim() : `${song.trim()} ${artist.trim()}`.trim();
+  const search = async (e?: React.FormEvent, preset?: string) => {
+    e?.preventDefault();
+    const songName = preset ?? song;
+    const isLink = /youtu\.?be/.test(songName);
+    const q = isLink ? songName.trim() : `${songName.trim()} ${artist.trim()}`.trim();
     if (!q) return;
     setBusy(true);
     setResults([]);
@@ -122,7 +123,7 @@ export default function Agent() {
     say(
       isLink
         ? "Reading that YouTube link…"
-        : `Searching for “${song.trim()}”${artist.trim() ? ` by ${artist.trim()}` : ""}…`
+        : `Searching for “${songName.trim()}”${artist.trim() ? ` by ${artist.trim()}` : ""}…`
     );
     try {
       const res = await fetch("/api/agent/search", {
@@ -147,6 +148,17 @@ export default function Agent() {
       setBusy(false);
     }
   };
+
+  const autoSearched = useRef(false);
+  useEffect(() => {
+    if (autoSearched.current) return;
+    const q = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (!q) return;
+    autoSearched.current = true;
+    setSong(q);
+    void search(undefined, q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Add button: request it, auto-approve if it's a song, add to library. */
   const add = async (v: VideoResult) => {

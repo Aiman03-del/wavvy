@@ -7,6 +7,8 @@ import { Search } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import TrackRow, { TrackTableHead } from "@/components/TrackRow";
 import { useLibrary } from "@/components/Library";
+import { matchesSearch } from "@/lib/search";
+import Link from "next/link";
 
 const MOODS = ["All", "Chill", "Happy", "Sad", "Party", "Focus"];
 
@@ -19,18 +21,13 @@ function TrendingInner() {
   useEffect(() => {
     setQuery(params.get("q") || "");
     const m = params.get("mood");
-    if (m && MOODS.includes(m)) setMood(m);
+    // A fresh search must not stay hidden behind an old mood filter.
+    setMood(m && MOODS.includes(m) ? m : "All");
   }, [params]);
 
-  const visible = tracks.filter((t) => {
-    const q = query.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      t.title.toLowerCase().includes(q) ||
-      t.artist.toLowerCase().includes(q) ||
-      t.album.toLowerCase().includes(q);
-    return matchQ && (mood === "All" || t.mood === mood);
-  });
+  const visible = tracks.filter(
+    (t) => matchesSearch(query, t.title, t.artist, t.album) && (mood === "All" || t.mood === mood)
+  );
 
   return (
     <section className="pt-2 sm:pt-4">
@@ -65,15 +62,25 @@ function TrendingInner() {
       </div>
 
       <div data-reveal className="mt-5 pb-10">
+        {query.trim() && (
+          <p className="px-1 pb-2 text-sm text-[#a8bed8]">{visible.length} result{visible.length === 1 ? "" : "s"} for &ldquo;{query.trim()}&rdquo;</p>
+        )}
         <TrackTableHead />
         <div className="pt-2">
           {visible.length ? (
             visible.map((t, i) => <TrackRow key={t.id} t={t} i={i} list={visible} />)
           ) : (
-            <p className="px-4 py-10 text-sm text-[#a8bed8]">
-              No results found for &ldquo;{query}&rdquo;. Please make sure your words are spelled
-              correctly, or use fewer keywords.
-            </p>
+            <div className="px-4 py-10 text-sm text-[#a8bed8]">
+              <p>No results found for &ldquo;{query}&rdquo;.</p>
+              <Link
+                prefetch={false}
+                href={`/agent?q=${encodeURIComponent(query.trim())}`}
+                className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 font-bold text-white"
+                style={{ background: "var(--accent)" }}
+              >
+                Ask AI to find &ldquo;{query.trim()}&rdquo;
+              </Link>
+            </div>
           )}
         </div>
       </div>
