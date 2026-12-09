@@ -68,7 +68,7 @@ export const viewport: Viewport = {
   themeColor: "#07182f",
 };
 
-const themeScript = `try{var t=localStorage.getItem('wavvy-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}`;
+const themeScript = `try{var q=new URLSearchParams(location.search).get('theme');var ok=['blue','green','violet','rose','orange'];var t=ok.indexOf(q)>-1?q:localStorage.getItem('wavvy-theme');if(t&&ok.indexOf(t)>-1){document.documentElement.setAttribute('data-theme',t);if(q)localStorage.setItem('wavvy-theme',t);}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

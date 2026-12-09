@@ -624,7 +624,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
           aria-hidden="true"
           style={{
             position: "fixed", right: 0, bottom: 0, width: 320, height: 64,
-            zIndex: 35, pointerEvents: "none", background: "#0b1c30",
+            zIndex: 35, pointerEvents: "none", background: "var(--bg)",
           }}
         />
       )}

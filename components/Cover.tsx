@@ -17,10 +17,10 @@ export default function Cover({
 }) {
   // Stored covers may carry an old gradient string — flatten to its
   // first solid colour so sleeves stay plain.
-  const solid = track.gradient?.match(/#[0-9a-fA-F]{6}/)?.[0] ?? "#17365f";
+  const solid = track.gradient?.match(/#[0-9a-fA-F]{6}/)?.[0] ?? "var(--surface-3)";
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-md bg-[#0e2438] ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-md bg-[var(--surface-2)] ${className}`}
       aria-hidden
     >
       {track.cover ? (

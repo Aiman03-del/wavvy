@@ -56,7 +56,7 @@ export default function ShareButton({
       <button
         onClick={onShare}
         aria-label={label}
-        className={`flex items-center gap-2 rounded-full border border-[#2c4f73] px-4 py-2 text-sm font-semibold text-white hover:border-[#7fb6d4] ${className}`}
+        className={`flex items-center gap-2 rounded-full border border-[color:var(--border-strong)] px-4 py-2 text-sm font-semibold text-white hover:border-[color:var(--accent2)] ${className}`}
       >
         {copied ? <Check className="h-4 w-4" style={{ color: "var(--accent2)" }} /> : <Share2 className="h-4 w-4" />}
         {copied ? "Copied" : "Share"}
@@ -68,7 +68,7 @@ export default function ShareButton({
       onClick={onShare}
       aria-label={label}
       title="Share"
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#a8bed8] hover:text-white ${className}`}
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[color:var(--muted)] hover:text-white ${className}`}
     >
       {copied ? (
         <Check className={iconClassName} style={{ color: "var(--accent2)" }} />

@@ -30,8 +30,8 @@ import { useToast } from "@/components/Toast";
 const MOODS = ["Chill", "Happy", "Sad", "Party", "Focus"];
 
 const inputCls =
-  "w-full rounded-xl border border-white/[0.09] bg-[#10263f] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[var(--accent)] focus:outline-none";
-const labelCls = "mb-1.5 block text-[13px] font-semibold text-slate-300";
+  "w-full rounded-xl border border-white/[0.09] bg-[var(--surface)] px-4 py-3 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent)] focus:outline-none";
+const labelCls = "mb-1.5 block text-[13px] font-semibold text-[color:var(--text-soft)]";
 
 /** Upload a file straight to ImageKit with a server-issued signature. */
 async function uploadToImageKit(file: File, folder: string): Promise<string> {
@@ -370,7 +370,7 @@ type AdminUser = AdminUserT;
           <a href="/" className="mb-8 flex justify-center" aria-label="Wavvy home"><Logo /></a>
           <form
             onSubmit={login}
-            className="rounded-xl border border-[#22405f] bg-[#0e2747] p-6 sm:p-8"
+            className="rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-6 sm:p-8"
           >
             <span
               className="grid h-12 w-12 place-items-center rounded-2xl"
@@ -379,7 +379,7 @@ type AdminUser = AdminUserT;
               <Lock className="h-6 w-6" style={{ color: "var(--accent)" }} />
             </span>
             <h1 className="font-display mt-4 text-2xl font-extrabold text-white">Admin Panel</h1>
-            <p className="mt-1 text-sm text-slate-400">Enter the admin email and password to manage songs.</p>
+            <p className="mt-1 text-sm text-[color:var(--muted)]">Enter the admin email and password to manage songs.</p>
             <label className={`${labelCls} mt-6`} htmlFor="admin-email">
               Email
             </label>
@@ -414,7 +414,7 @@ type AdminUser = AdminUserT;
             </button>
             <a
               href="/"
-              className="mt-4 flex items-center justify-center gap-1.5 text-sm text-slate-400 transition-colors hover:text-white"
+              className="mt-4 flex items-center justify-center gap-1.5 text-sm text-[color:var(--muted)] transition-colors hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" /> Back to Wavvy
             </a>
@@ -438,13 +438,13 @@ type AdminUser = AdminUserT;
         <div className="ml-auto flex items-center gap-2">
           <a
             href="/"
-            className="flex items-center gap-1.5 rounded-full border border-[#22405f] bg-[#10263f] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#10263f]"
+            className="flex items-center gap-1.5 rounded-full border border-[color:var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--surface)]"
           >
             <ArrowLeft className="h-4 w-4" /> View site
           </a>
           <button
             onClick={logout}
-            className="flex items-center gap-1.5 rounded-full border border-[#22405f] bg-[#10263f] px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:bg-[#10263f] hover:text-white"
+            className="flex items-center gap-1.5 rounded-full border border-[color:var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[color:var(--text-soft)] transition-colors hover:bg-[var(--surface)] hover:text-white"
           >
             <LogOut className="h-4 w-4" /> Log out
           </button>
@@ -455,7 +455,7 @@ type AdminUser = AdminUserT;
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           {tab === "overview" ? "Dashboard" : tab.charAt(0).toUpperCase() + tab.slice(1)}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
           {tab === "overview"
             ? "Wavvy at a glance — pick a card to manage that section."
             : "Manage this section of Wavvy."}
@@ -468,10 +468,10 @@ type AdminUser = AdminUserT;
             { label: "Requests", href: "/admin/requests", value: requests.length, sub: `${requests.filter((r) => r.status === "rejected").length} rejected` },
             { label: "Artists", href: "/admin/artists", value: new Set([...songs.map((x) => x.artist), ...requests.map((x) => x.artist || x.channel)]).size, sub: "unique artists" },
           ].map((stat) => (
-            <Link key={stat.label} href={stat.href} prefetch className="group rounded-xl border border-[#22405f] bg-[#0e2747] p-5 transition-colors hover:border-[var(--accent)] hover:bg-[#122f52]">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-400 group-hover:text-white">{stat.label} →</p>
+            <Link key={stat.label} href={stat.href} prefetch className="group rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 transition-colors hover:border-[color:var(--accent)] hover:bg-[var(--surface-hover)]">
+              <p className="text-xs font-bold uppercase tracking-wide text-[color:var(--muted)] group-hover:text-white">{stat.label} →</p>
               <p className="mt-1 text-3xl font-extrabold text-white">{stat.value}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{stat.sub}</p>
+              <p className="mt-0.5 text-xs text-[color:var(--muted-2)]">{stat.sub}</p>
             </Link>
           ))}
         </div>
@@ -487,7 +487,7 @@ type AdminUser = AdminUserT;
             { id: "playlists", label: `Playlists (${playlists.length})`, href: "/admin/playlists" },
           ] as const).map((t) => (
             <Link key={t.id} href={t.href} prefetch
-              className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${tab === t.id ? "bg-white text-black" : "bg-[#242424] text-slate-300 hover:text-white"}`}>
+              className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${tab === t.id ? "bg-white text-black" : "bg-[var(--surface-2)] text-[color:var(--text-soft)] hover:text-white"}`}>
               {t.label}
             </Link>
           ))}
@@ -499,9 +499,9 @@ type AdminUser = AdminUserT;
         <form
           data-admin-reveal
           onSubmit={submit}
-          className={`rounded-xl border border-[#22405f] bg-[#0e2747] p-5 sm:p-7 ${tab !== "upload" ? "hidden" : ""}`}
+          className={`rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 sm:p-7 ${tab !== "upload" ? "hidden" : ""}`}
         >
-          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#10263f] p-1.5">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[var(--surface)] p-1.5">
             {(
               [
                 { id: "upload", label: "Upload file", icon: Upload },
@@ -513,7 +513,7 @@ type AdminUser = AdminUserT;
                 type="button"
                 onClick={() => setMode(t.id)}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-colors ${
-                  mode === t.id ? "accent-grad text-white" : "text-slate-400 hover:text-white"
+                  mode === t.id ? "accent-grad text-white" : "text-[color:var(--muted)] hover:text-white"
                 }`}
               >
                 <t.icon className="h-4 w-4" /> {t.label}
@@ -528,7 +528,7 @@ type AdminUser = AdminUserT;
               </label>
               <label
                 htmlFor="audio-file"
-                className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-[#22405f] bg-white/[0.02] px-4 py-5 transition-colors hover:border-[var(--accent)]"
+                className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-[color:var(--border)] bg-white/[0.02] px-4 py-5 transition-colors hover:border-[color:var(--accent)]"
               >
                 <span
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -540,7 +540,7 @@ type AdminUser = AdminUserT;
                   <span className="block truncate text-sm font-semibold text-white">
                     {audioFile ? audioFile.name : "Choose an audio file"}
                   </span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-[color:var(--muted-2)]">
                     {audioFile
                       ? `${(audioFile.size / 1024 / 1024).toFixed(1)} MB`
                       : "MP3, M4A, WAV or OGG — up to 100 MB"}
@@ -568,7 +568,7 @@ type AdminUser = AdminUserT;
                 placeholder="https://example.com/song.mp3"
                 className={inputCls}
               />
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 text-xs text-[color:var(--muted-2)]">
                 Direct link to an audio file. The host must allow playback from other sites.
               </p>
             </div>
@@ -619,7 +619,7 @@ type AdminUser = AdminUserT;
                 id="song-mood"
                 value={mood}
                 onChange={(e) => setMood(e.target.value)}
-                className={`${inputCls} appearance-none [&>option]:bg-[#0e2747]`}
+                className={`${inputCls} appearance-none [&>option]:bg-[var(--panel)]`}
               >
                 {MOODS.map((m) => (
                   <option key={m} value={m}>
@@ -632,14 +632,14 @@ type AdminUser = AdminUserT;
 
           <div className="mt-5 flex items-center gap-4">
             <div
-              className="grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-2xl border border-[#22405f] bg-[#10263f]"
+              className="grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[var(--surface)]"
               aria-hidden
             >
               {coverPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={coverPreview} alt="" className="h-full w-full object-contain" />
               ) : (
-                <ImagePlus className="h-6 w-6 text-slate-500" />
+                <ImagePlus className="h-6 w-6 text-[color:var(--muted-2)]" />
               )}
             </div>
             <div className="min-w-0">
@@ -651,9 +651,9 @@ type AdminUser = AdminUserT;
                 type="file"
                 accept="image/*"
                 onChange={(e) => pickCover(e.target.files?.[0] || null)}
-                className="block w-full text-sm text-slate-400 file:mr-3 file:rounded-full file:border-0 file:bg-[#10263f] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-white/[0.12]"
+                className="block w-full text-sm text-[color:var(--muted)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--surface)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-white/[0.12]"
               />
-              <p className="mt-1 text-xs text-slate-500">No cover? A plain solid cover is generated.</p>
+              <p className="mt-1 text-xs text-[color:var(--muted-2)]">No cover? A plain solid cover is generated.</p>
             </div>
           </div>
 
@@ -669,7 +669,7 @@ type AdminUser = AdminUserT;
               placeholder={"One line per row…\nOptional exact timing: [0:12] This line starts at 12 seconds\n[0:17] Next line here"}
               className={`${inputCls} resize-y leading-relaxed`}
             />
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-[color:var(--muted-2)]">
               Lines highlight in sync while the song plays. Without timestamps they spread evenly
               across the song.
             </p>
@@ -697,27 +697,27 @@ type AdminUser = AdminUserT;
         </form>
 
         {/* ---------- uploaded list ---------- */}
-        <section data-admin-reveal className={`rounded-xl border border-[#22405f] bg-[#0e2747] p-5 sm:p-7 ${tab !== "songs" ? "hidden" : ""}`}>
+        <section data-admin-reveal className={`rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 sm:p-7 ${tab !== "songs" ? "hidden" : ""}`}>
           <h2 className="font-display text-xl font-extrabold text-white">
             Uploaded songs{" "}
-            <span className="text-[var(--accent)]">({songs.length})</span>
+            <span className="text-[color:var(--accent)]">({songs.length})</span>
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[color:var(--muted)]">
             Edit title or artist, or delete a song. Changes apply on the home page instantly.
           </p>
           <input value={songSearch} onChange={(e) => setSongSearch(e.target.value)}
             placeholder="Search songs or artists…" aria-label="Search uploaded songs"
-            className="mt-4 w-full max-w-md rounded-full border border-[#22405f] bg-[#242424] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#7fb6d4] focus:outline-none" />
+            className="mt-4 w-full max-w-md rounded-full border border-[color:var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none" />
 
           {loadingSongs ? (
             <div role="status" aria-label="Loading" aria-busy="true" className="mt-8 flex justify-center py-6">
               <LoadingLogo className="h-10 w-[78px]" />
             </div>
           ) : songs.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-dashed border-[#22405f] px-5 py-10 text-center">
-              <Music2 className="mx-auto h-8 w-8 text-slate-600" />
+            <div className="mt-8 rounded-2xl border border-dashed border-[color:var(--border)] px-5 py-10 text-center">
+              <Music2 className="mx-auto h-8 w-8 text-[color:var(--muted-2)]" />
               <p className="mt-3 text-sm font-semibold text-white">No uploaded songs yet</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-[color:var(--muted-2)]">
                 Use the form to add your first song.
               </p>
             </div>
@@ -732,21 +732,21 @@ type AdminUser = AdminUserT;
       </div>
 
       {/* ---------- users ---------- */}
-      <section data-admin-reveal className={`mt-5 rounded-xl border border-[#22405f] bg-[#0e2747] p-5 sm:p-7 ${tab !== "users" ? "hidden" : ""}`}>
+      <section data-admin-reveal className={`mt-5 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 sm:p-7 ${tab !== "users" ? "hidden" : ""}`}>
         <h2 className="flex items-center gap-2 font-display text-xl font-extrabold text-white">
           <Users className="h-5 w-5" style={{ color: "var(--accent2)" }} />
-          Users <span className="text-[var(--accent)]">({users.length})</span>
+          Users <span className="text-[color:var(--accent)]">({users.length})</span>
         </h2>
         <div className="relative mt-4 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--muted-2)]" />
           <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)}
             placeholder="Search by name or email…" aria-label="Search users"
-            className="w-full rounded-full border border-[#22405f] bg-[#242424] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-[#7fb6d4] focus:outline-none" />
+            className="w-full rounded-full border border-[color:var(--border)] bg-[var(--surface-2)] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none" />
         </div>
         {(() => {
           const q = userSearch.trim().toLowerCase();
           const list = users.filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
-          if (!list.length) return <p className="mt-6 text-sm text-slate-500">{users.length ? "No users match your search." : "No registered users yet."}</p>;
+          if (!list.length) return <p className="mt-6 text-sm text-[color:var(--muted-2)]">{users.length ? "No users match your search." : "No registered users yet."}</p>;
           return (
             <ul className="mt-5 divide-y divide-white/[0.06]">
               {list.map((u) => (
@@ -756,13 +756,13 @@ type AdminUser = AdminUserT;
                   </span>
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-sm font-bold text-white">{u.name}</p>
-                    <p className="truncate text-xs text-slate-400">{u.email} · {u.id}</p>
+                    <p className="truncate text-xs text-[color:var(--muted)]">{u.email} · {u.id}</p>
                   </div>
-                  <p className="text-xs text-slate-400">Joined {new Date(u.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
-                  <p className="text-xs font-semibold text-slate-300">{u.songsAdded} songs added</p>
-                  <p className="text-xs font-semibold text-slate-300">{u.playlists} playlists</p>
+                  <p className="text-xs text-[color:var(--muted)]">Joined {new Date(u.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
+                  <p className="text-xs font-semibold text-[color:var(--text-soft)]">{u.songsAdded} songs added</p>
+                  <p className="text-xs font-semibold text-[color:var(--text-soft)]">{u.playlists} playlists</p>
                   <span className="flex gap-1.5">
-                    <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
+                    <button className="rounded-full bg-[var(--surface-3)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--surface-hover)]" onClick={async () => {
                       const name = await toast.prompt({ title: "Edit user", label: "Name", initialValue: u.name }); if (name === null) return;
                       const email = await toast.prompt({ title: "Edit user", label: "Email", initialValue: u.email, inputType: "email" }); if (email === null) return;
                       if (!name.trim() || !email.trim()) { toast.error("Name and email cannot be empty."); return; }
@@ -772,7 +772,7 @@ type AdminUser = AdminUserT;
                         else { toast.success(`User updated — ${name.trim()}`); refreshUsers(); }
                       } catch { toast.error("Could not save. Check your connection."); }
                     }}>Edit</button>
-                    <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
+                    <button className="rounded-full bg-[var(--surface-3)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--surface-hover)]" onClick={async () => {
                       const password = await toast.prompt({ title: `Reset password for ${u.name}`, label: "New password (min 6 characters)", inputType: "password", confirmLabel: "Reset password" }); if (!password) return;
                       if (password.length < 6) { toast.error("Password must be at least 6 characters."); return; }
                       if (!(await toast.confirm({ message: `Reset password for ${u.email}? They will need the new password to log in.`, confirmLabel: "Reset password" }))) return;
@@ -801,20 +801,20 @@ type AdminUser = AdminUserT;
       {/* ---------- song requests (Ask Wavvy AI) ---------- */}
       <section
         data-admin-reveal
-        className={`mt-5 rounded-xl border border-[#22405f] bg-[#0e2747] p-5 sm:p-7 ${tab !== "requests" ? "hidden" : ""}`}
+        className={`mt-5 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 sm:p-7 ${tab !== "requests" ? "hidden" : ""}`}
       >
         <h2 className="font-display text-xl font-extrabold text-white">
-          Song requests <span className="text-[var(--accent)]">({requests.length})</span>
+          Song requests <span className="text-[color:var(--accent)]">({requests.length})</span>
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-[color:var(--muted)]">
           From Ask Wavvy AI. Edit title, artist, thumbnail, mood or lyrics; override any
           decision or delete a request.
         </p>
         <input value={requestSearch} onChange={(e) => setRequestSearch(e.target.value)}
           placeholder="Search requests, artists or who added…" aria-label="Search song requests"
-          className="mt-4 w-full max-w-md rounded-full border border-[#22405f] bg-[#242424] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#7fb6d4] focus:outline-none" />
+          className="mt-4 w-full max-w-md rounded-full border border-[color:var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none" />
         {requests.length === 0 ? (
-          <p className="mt-6 text-sm text-slate-500">No song requests yet.</p>
+          <p className="mt-6 text-sm text-[color:var(--muted-2)]">No song requests yet.</p>
         ) : (
           <ul className="mt-5 space-y-3">
             {requests.filter((r) => !requestSearch.trim() || `${r.title} ${r.artist || ""} ${r.addedBy?.name || ""} ${r.addedBy?.email || ""}`.toLowerCase().includes(requestSearch.trim().toLowerCase())).map((r) => (
@@ -825,15 +825,15 @@ type AdminUser = AdminUserT;
       </section>
 
       {/* ---------- artists ---------- */}
-      <section data-admin-reveal className={`mt-5 rounded-xl border border-[#22405f] bg-[#0e2747] p-5 sm:p-7 ${tab !== "artists" ? "hidden" : ""}`}>
+      <section data-admin-reveal className={`mt-5 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 sm:p-7 ${tab !== "artists" ? "hidden" : ""}`}>
         <h2 className="font-display text-xl font-extrabold text-white">Artists</h2>
-        <p className="mt-1 text-sm text-slate-400">Every artist in the library, with their song count. The photo is the artist&apos;s own portrait (Wikipedia by default) — paste a different image URL to override it, save an empty field for the initials avatar, or Reset to go back to the default.</p>
+        <p className="mt-1 text-sm text-[color:var(--muted)]">Every artist in the library, with their song count. The photo is the artist&apos;s own portrait (Wikipedia by default) — paste a different image URL to override it, save an empty field for the initials avatar, or Reset to go back to the default.</p>
         {(() => {
           const counts = new Map<string, number>();
           songs.forEach((x) => counts.set(x.artist, (counts.get(x.artist) || 0) + 1));
           requests.filter((r) => r.status === "approved").forEach((r) => { const a = r.artist || r.channel; counts.set(a, (counts.get(a) || 0) + 1); });
           const list = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-          if (!list.length) return <p className="mt-6 text-sm text-slate-500">No artists yet.</p>;
+          if (!list.length) return <p className="mt-6 text-sm text-[color:var(--muted-2)]">No artists yet.</p>;
           return (
             <ul className="mt-5 divide-y divide-white/[0.06]">
               {list.map(([name, count]) => {
@@ -844,9 +844,9 @@ type AdminUser = AdminUserT;
                   <div className="flex items-center gap-3">
                     <ArtistPhoto name={name} photo={photo} className="w-10 shrink-0" initialsClass="text-sm" />
                     <p className="min-w-0 flex-1 truncate text-sm font-bold text-white">{name}</p>
-                    <p className="text-xs font-semibold text-slate-300">{count} {count === 1 ? "song" : "songs"}</p>
-                    <Link href={`/artist/${slug}`} className="text-xs font-bold text-[var(--accent)] hover:underline">View profile</Link>
-                    <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
+                    <p className="text-xs font-semibold text-[color:var(--text-soft)]">{count} {count === 1 ? "song" : "songs"}</p>
+                    <Link href={`/artist/${slug}`} className="text-xs font-bold text-[color:var(--accent)] hover:underline">View profile</Link>
+                    <button className="rounded-full bg-[var(--surface-3)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--surface-hover)]" onClick={async () => {
                       const to = await toast.prompt({ title: "Edit artist", label: "Artist name", initialValue: name }); if (!to || to.trim() === name) return;
                       try {
                         const res = await fetch("/api/admin/artists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: name, to: to.trim() }) });
@@ -870,10 +870,10 @@ type AdminUser = AdminUserT;
                       value={photoDrafts[slug] ?? photo ?? ""}
                       onChange={(e) => setPhotoDrafts((d) => ({ ...d, [slug]: e.target.value }))}
                       placeholder="Photo URL (leave empty for initials avatar)"
-                      className="min-w-0 flex-1 rounded-md border border-white/[0.09] bg-[#10263f] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-[var(--accent)] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-md border border-white/[0.09] bg-[var(--surface)] px-3 py-1.5 text-xs text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent)] focus:outline-none"
                     />
                     <button
-                      className="shrink-0 rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333] disabled:opacity-50"
+                      className="shrink-0 rounded-full bg-[var(--surface-3)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--surface-hover)] disabled:opacity-50"
                       disabled={photoSaving === slug}
                       onClick={() => saveArtistPhoto(name)}
                     >
@@ -881,7 +881,7 @@ type AdminUser = AdminUserT;
                     </button>
                     {slug in photoOverrides && (
                       <button
-                        className="shrink-0 rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333] disabled:opacity-50"
+                        className="shrink-0 rounded-full bg-[var(--surface-3)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--surface-hover)] disabled:opacity-50"
                         disabled={photoSaving === slug}
                         onClick={() => saveArtistPhoto(name, true)}
                       >
@@ -898,18 +898,18 @@ type AdminUser = AdminUserT;
       </section>
 
       {/* ---------- playlists ---------- */}
-      <section data-admin-reveal className={`mt-5 rounded-xl border border-[#22405f] bg-[#0e2747] p-5 sm:p-7 ${tab !== "playlists" ? "hidden" : ""}`}>
-        <h2 className="font-display text-xl font-extrabold text-white">Playlists <span className="text-[var(--accent)]">({playlists.length})</span></h2>
-        <p className="mt-1 text-sm text-slate-400">Every user playlist. Rename or delete any playlist.</p>
-        {!playlists.length ? <p className="mt-6 text-sm text-slate-500">No playlists yet.</p> : (
+      <section data-admin-reveal className={`mt-5 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 sm:p-7 ${tab !== "playlists" ? "hidden" : ""}`}>
+        <h2 className="font-display text-xl font-extrabold text-white">Playlists <span className="text-[color:var(--accent)]">({playlists.length})</span></h2>
+        <p className="mt-1 text-sm text-[color:var(--muted)]">Every user playlist. Rename or delete any playlist.</p>
+        {!playlists.length ? <p className="mt-6 text-sm text-[color:var(--muted-2)]">No playlists yet.</p> : (
           <ul className="mt-5 divide-y divide-white/[0.06]">
             {playlists.map((pl) => (
               <li key={pl.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="truncate text-sm font-bold text-white">{pl.name}</p>
-                  <p className="truncate text-xs text-slate-400">by {pl.ownerName}{pl.ownerEmail ? ` · ${pl.ownerEmail}` : ""} · {pl.songIds.length} songs</p>
+                  <p className="truncate text-xs text-[color:var(--muted)]">by {pl.ownerName}{pl.ownerEmail ? ` · ${pl.ownerEmail}` : ""} · {pl.songIds.length} songs</p>
                 </div>
-                <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
+                <button className="rounded-full bg-[var(--surface-3)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--surface-hover)]" onClick={async () => {
                   const name = await toast.prompt({ title: "Edit playlist", label: "Playlist name", initialValue: pl.name }); if (!name || name.trim() === pl.name) return;
                   try {
                     const res = await fetch("/api/admin/playlists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pl.id, name: name.trim() }) });
@@ -931,7 +931,7 @@ type AdminUser = AdminUserT;
         )}
       </section>
 
-      <footer className="py-10 text-center text-sm text-slate-500">
+      <footer className="py-10 text-center text-sm text-[color:var(--muted-2)]">
         Wavvy Admin — custom backend: API routes + ImageKit storage.
       </footer>
     </div>
@@ -977,19 +977,19 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
   };
 
   return (
-    <li className="rounded-lg border border-[#22405f] bg-white/[0.02] p-3.5">
+    <li className="rounded-lg border border-[color:var(--border)] bg-white/[0.02] p-3.5">
       <div className="flex flex-wrap items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={smallThumb(thumbnail || r.thumbnail)} alt="" className="aspect-video h-12 shrink-0 rounded-sm object-contain bg-[#0b1c30]" loading="lazy" />
+        <img src={smallThumb(thumbnail || r.thumbnail)} alt="" className="aspect-video h-12 shrink-0 rounded-sm object-contain bg-[var(--bg)]" loading="lazy" />
         <div className="min-w-0 flex-1 basis-48">
           <p className="truncate text-sm font-bold text-white">{r.title}</p>
-          <p className="truncate text-xs text-slate-400">
+          <p className="truncate text-xs text-[color:var(--muted)]">
             {r.artist || r.channel}
             {r.query ? ` · asked: “${r.query}”` : ""}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">{r.reason}</p>
+          <p className="mt-0.5 text-xs text-[color:var(--muted-2)]">{r.reason}</p>
           {r.addedBy && (
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-[color:var(--muted-2)]">
               Added by {r.addedBy.name}
               {r.addedBy.email ? ` · ${r.addedBy.email}` : ""}
               {r.addedBy.id ? ` · ${r.addedBy.id}` : ""}
@@ -1019,7 +1019,7 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
                 onChanged();
               } catch { toast.error("Could not update the song. Check your connection."); }
             }}
-            className="rounded-full border border-[#22405f] bg-[#10263f] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#10263f]"
+            className="rounded-full border border-[color:var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[var(--surface)]"
           >
             {r.status === "approved" ? "Reject" : "Approve"}
           </button>
@@ -1034,7 +1034,7 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
               } catch { toast.error("Could not delete the song. Check your connection."); }
             }}
             aria-label={`Delete request ${r.title}`}
-            className="rounded-full p-2 text-slate-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
+            className="rounded-full p-2 text-[color:var(--muted-2)] transition-colors hover:bg-rose-500/10 hover:text-rose-400"
           >
             <Trash2 className="h-[18px] w-[18px]" />
           </button>
@@ -1042,34 +1042,34 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
       </div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-slate-400">Title</span>
+          <span className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">Title</span>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-md border border-[#22405f] bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#7fb6d4] focus:outline-none"
+            className="w-full rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-white focus:border-[color:var(--accent2)] focus:outline-none"
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-slate-400">
+          <span className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">
             Artist (renaming to an existing singer merges profiles)
           </span>
           <input
             value={artist}
             onChange={(e) => setArtist(e.target.value)}
             placeholder="Real singer name, not the label/channel"
-            className="w-full rounded-md border border-[#22405f] bg-[#242424] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#7fb6d4] focus:outline-none"
+            className="w-full rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none"
           />
         </label>
         <label className="block sm:col-span-2">
-          <span className="mb-1 block text-xs font-semibold text-slate-400">Thumbnail</span>
+          <span className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">Thumbnail</span>
           <span className="flex gap-2">
             <input
               value={thumbnail}
               onChange={(e) => setThumbnail(e.target.value)}
               placeholder="Thumbnail image URL"
-              className="min-w-0 flex-1 rounded-md border border-[#22405f] bg-[#242424] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#7fb6d4] focus:outline-none"
+              className="min-w-0 flex-1 rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none"
             />
-            <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-[#22405f] bg-[#10263f] px-3 py-2 text-xs font-bold text-white hover:bg-[#10263f]">
+            <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-[color:var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-bold text-white hover:bg-[var(--surface)]">
               <ImagePlus className="h-4 w-4" />
               {thumbBusy ? "Uploading…" : "Upload"}
               <input
@@ -1096,11 +1096,11 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
       </div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-[160px_1fr_auto] sm:items-start">
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-slate-400">Mood</span>
+          <span className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">Mood</span>
           <select
             value={mood}
             onChange={(e) => setMood(e.target.value)}
-            className="w-full rounded-md border border-[#22405f] bg-[#242424] px-3 py-2 text-sm text-white focus:border-[#7fb6d4] focus:outline-none"
+            className="w-full rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-white focus:border-[color:var(--accent2)] focus:outline-none"
           >
             {["Chill", "Happy", "Sad", "Party", "Focus"].map((m) => (
               <option key={m} value={m}>{m}</option>
@@ -1108,7 +1108,7 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-slate-400">
+          <span className="mb-1 block text-xs font-semibold text-[color:var(--muted)]">
             Lyrics (paste here — one line per row)
           </span>
           <textarea
@@ -1116,7 +1116,7 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
             onChange={(e) => setLyrics(e.target.value)}
             rows={2}
             placeholder="Short hook line, or paste full lyrics…"
-            className="w-full rounded-md border border-[#22405f] bg-[#242424] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#7fb6d4] focus:outline-none"
+            className="w-full rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none"
           />
         </label>
         <button
@@ -1177,7 +1177,7 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
   };
 
   return (
-    <li className="rounded-2xl border border-[#22405f] bg-white/[0.02] p-3.5">
+    <li className="rounded-2xl border border-[color:var(--border)] bg-white/[0.02] p-3.5">
       <div className="flex items-center gap-3">
         <div
           className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl text-white"
@@ -1193,13 +1193,13 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-white">{song.title}</p>
-          <p className="truncate text-xs text-slate-400">
+          <p className="truncate text-xs text-[color:var(--muted)]">
             {song.artist} · {song.mood}
             {song.album ? ` · ${song.album}` : ""} ·{" "}
             {song.audioUrl.includes(".blob.vercel-storage.com/") ? "Uploaded file" : "URL"} · {song.lyrics.length} lyric lines
           </p>
           {song.addedBy && (
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-[color:var(--muted-2)]">
               Added by {song.addedBy.name}
               {song.addedBy.email ? ` · ${song.addedBy.email}` : ""}
               {song.addedBy.id ? ` · ${song.addedBy.id}` : ""}
@@ -1210,7 +1210,7 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
           onClick={remove}
           disabled={busy}
           aria-label={`Delete ${song.title}`}
-          className="shrink-0 rounded-full p-2 text-slate-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
+          className="shrink-0 rounded-full p-2 text-[color:var(--muted-2)] transition-colors hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
         >
           <Trash2 className="h-[18px] w-[18px]" />
         </button>
@@ -1221,14 +1221,14 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
           onChange={(e) => setTitle(e.target.value)}
           aria-label="Edit title"
           placeholder="Title"
-          className="rounded-lg border border-[#22405f] bg-[#10263f] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[var(--accent)] focus:outline-none"
+          className="rounded-lg border border-[color:var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent)] focus:outline-none"
         />
         <input
           value={artist}
           onChange={(e) => setArtist(e.target.value)}
           aria-label="Edit artist"
           placeholder="Artist"
-          className="rounded-lg border border-[#22405f] bg-[#10263f] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[var(--accent)] focus:outline-none"
+          className="rounded-lg border border-[color:var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent)] focus:outline-none"
         />
         <button
           onClick={save}
@@ -1238,7 +1238,7 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
               ? "bg-emerald-500/15 text-emerald-300"
               : dirty
                 ? "accent-grad text-white"
-                : "bg-[#10263f] text-slate-500"
+                : "bg-[var(--surface)] text-[color:var(--muted-2)]"
           }`}
         >
           {saved ? <Check className="h-4 w-4" /> : null}

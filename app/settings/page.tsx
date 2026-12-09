@@ -9,7 +9,7 @@ const THEMES = [
   { id: "violet", label: "Violet", dot: "#7c5cd6" }, { id: "rose", label: "Rose", dot: "#d63a52" },
   { id: "orange", label: "Orange", dot: "#d96c1e" },
 ];
-const inputCls = "w-full rounded-2xl border border-[#2c4f73] bg-[#0a1f3a] px-3.5 py-3 text-[15px] text-white placeholder:text-[#7f97b5] hover:border-[#7fb6d4] focus:border-[#7fb6d4] focus:outline-none";
+const inputCls = "w-full rounded-2xl border border-[color:var(--border-strong)] bg-[var(--panel-deep)] px-3.5 py-3 text-[15px] text-white placeholder:text-[color:var(--muted-2)] hover:border-[color:var(--accent2)] focus:border-[color:var(--accent2)] focus:outline-none";
 
 export default function Page() {
   const { user, setUser, showNotice, showError } = useLibrary();
@@ -29,7 +29,7 @@ export default function Page() {
   if (!user) return (
     <AppShell><section className="pt-4">
       <h1 className="font-display text-4xl font-semibold text-white">Settings</h1>
-      <p className="mt-3 text-[#a8bed8]">Log in to change your settings.</p>
+      <p className="mt-3 text-[color:var(--muted)]">Log in to change your settings.</p>
       <Link href="/login?next=/settings" className="btn-press mt-5 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black">Log in</Link>
     </section></AppShell>
   );
@@ -54,15 +54,15 @@ export default function Page() {
   return (
     <AppShell><section className="max-w-xl pt-2 sm:pt-4">
       <h1 data-fade className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">Settings</h1>
-      <p className="mt-1 text-sm text-[#a8bed8]">{user.email}</p>
+      <p className="mt-1 text-sm text-[color:var(--muted)]">{user.email}</p>
       {error && <p className="mt-5 rounded-md bg-[#e91429] px-4 py-3 text-sm font-medium text-white" role="alert">{error}</p>}
-      <form onSubmit={saveName} className="mt-8 rounded-xl border border-[#22405f] bg-[#0e2747] p-5">
+      <form onSubmit={saveName} className="mt-8 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5">
         <h2 className="text-lg font-bold text-white">Profile name</h2>
         <label className="mt-4 block"><span className="mb-1.5 block text-sm font-bold text-white">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} /></label>
         <button disabled={busy} className="btn-press mt-4 rounded-full px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>Save name</button>
       </form>
-      <form onSubmit={savePassword} className="mt-4 rounded-xl border border-[#22405f] bg-[#0e2747] p-5">
+      <form onSubmit={savePassword} className="mt-4 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5">
         <h2 className="text-lg font-bold text-white">Change password</h2>
         <label className="mt-4 block"><span className="mb-1.5 block text-sm font-bold text-white">Current password</span>
           <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" required className={inputCls} /></label>
@@ -70,11 +70,11 @@ export default function Page() {
           <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" required className={inputCls} /></label>
         <button disabled={busy} className="btn-press mt-4 rounded-full px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>Change password</button>
       </form>
-      <div className="mt-4 rounded-xl border border-[#22405f] bg-[#0e2747] p-5">
+      <div className="mt-4 rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5">
         <h2 className="text-lg font-bold text-white">Theme</h2>
-        <p className="mt-1 text-sm text-[#a8bed8]">Accent colour for the whole app, logo included.</p>
+        <p className="mt-1 text-sm text-[color:var(--muted)]">Accent colour for the whole app, logo included.</p>
         <div className="mt-4 flex flex-wrap gap-3">{THEMES.map((t) => (
-          <button key={t.id} onClick={() => applyTheme(t.id)} className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold text-white ${theme === t.id ? "border-white" : "border-[#2c4f73] hover:border-[#7fb6d4]"}`}>
+          <button key={t.id} onClick={() => applyTheme(t.id)} className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold text-white ${theme === t.id ? "border-white" : "border-[color:var(--border-strong)] hover:border-[color:var(--accent2)]"}`}>
             <span className="h-4 w-4 rounded-full" style={{ background: t.dot }} />{t.label}
           </button>))}
         </div>

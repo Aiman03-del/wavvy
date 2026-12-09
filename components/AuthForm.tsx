@@ -47,21 +47,21 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   };
 
   const inputCls =
-    "w-full rounded-2xl border border-[#2c4f73] bg-[#0a1f3a] px-3.5 py-3 text-[15px] text-white placeholder:text-[#7f97b5] hover:border-[#7fb6d4] focus:border-[#7fb6d4] focus:outline-none";
+    "w-full rounded-2xl border border-[color:var(--border-strong)] bg-[var(--panel-deep)] px-3.5 py-3 text-[15px] text-white placeholder:text-[color:var(--muted-2)] hover:border-[color:var(--accent2)] focus:border-[color:var(--accent2)] focus:outline-none";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#06162b]">
-      <header className="border-b border-[#22405f] px-6 py-5">
+    <div className="flex min-h-screen flex-col bg-[var(--bg-deep)]">
+      <header className="border-b border-[color:var(--border)] px-6 py-5">
         <Link href="/" aria-label="Wavvy home">
           <Logo />
         </Link>
       </header>
       <main className="flex flex-1 items-start justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-[420px] rounded-xl border border-[#22405f] bg-[#0e2438] px-6 py-10 sm:px-12">
+        <div className="w-full max-w-[420px] rounded-xl border border-[color:var(--border)] bg-[var(--surface-2)] px-6 py-10 sm:px-12">
           <h1 className="text-center text-[32px] font-extrabold tracking-tight text-white">
             {isRegister ? "Sign up to start listening" : "Log in to Wavvy"}
           </h1>
-          <p className="mt-2 text-center text-sm text-[#a8bed8]">
+          <p className="mt-2 text-center text-sm text-[color:var(--muted)]">
             {isRegister
               ? "Create playlists and save the songs you love."
               : "Welcome back. Your playlists are waiting."}
@@ -118,11 +118,11 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
               {busy ? "Please wait…" : isRegister ? "Sign up" : "Log in"}
             </button>
           </form>
-          <p className="mt-7 text-center text-sm text-[#a8bed8]">
+          <p className="mt-7 text-center text-sm text-[color:var(--muted)]">
             {isRegister ? "Already have an account? " : "Don't have an account? "}
             <Link
               href={`${isRegister ? "/login" : "/register"}?next=${encodeURIComponent(next)}`}
-              className="font-semibold text-white underline hover:text-[var(--accent2)]"
+              className="font-semibold text-white underline hover:text-[color:var(--accent2)]"
             >
               {isRegister ? "Log in here" : "Sign up for Wavvy"}
             </Link>

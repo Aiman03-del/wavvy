@@ -140,14 +140,14 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
-            className="toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full border border-[#2c4f73] bg-[#0e2747] py-2.5 pl-4 pr-2.5 text-sm font-medium text-white shadow-2xl shadow-black/50"
+            className="toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full border border-[color:var(--border-strong)] bg-[var(--panel)] py-2.5 pl-4 pr-2.5 text-sm font-medium text-white shadow-2xl shadow-black/50"
           >
             {icon(t.kind)}
             <span className="min-w-0">{t.message}</span>
             <button
               onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
               aria-label="Dismiss"
-              className="shrink-0 rounded-full p-1 text-[#a8bed8] hover:text-white"
+              className="shrink-0 rounded-full p-1 text-[color:var(--muted)] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -166,7 +166,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
             role="alertdialog"
             aria-modal="true"
             aria-label={confirmState.title || "Are you sure?"}
-            className="toast-in w-full max-w-sm rounded-xl border border-[#2c4f73] bg-[#0e2747] p-6 shadow-2xl shadow-black/60"
+            className="toast-in w-full max-w-sm rounded-xl border border-[color:var(--border-strong)] bg-[var(--panel)] p-6 shadow-2xl shadow-black/60"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="grid h-11 w-11 place-items-center rounded-full bg-rose-500/15">
@@ -175,13 +175,13 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
             <h2 className="mt-4 text-lg font-bold text-white">
               {confirmState.title || "Are you sure?"}
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#a8bed8]">
+            <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--muted)]">
               {confirmState.message}
             </p>
             <div className="mt-6 flex gap-2.5">
               <button
                 onClick={() => closeConfirm(false)}
-                className="flex-1 rounded-full border border-[#2c4f73] py-2.5 text-sm font-bold text-white hover:border-[#7fb6d4]"
+                className="flex-1 rounded-full border border-[color:var(--border-strong)] py-2.5 text-sm font-bold text-white hover:border-[color:var(--accent2)]"
               >
                 {confirmState.cancelLabel || "Cancel"}
               </button>
@@ -215,7 +215,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
             role="dialog"
             aria-modal="true"
             aria-label={promptState.title}
-            className="toast-in w-full max-w-sm rounded-xl border border-[#2c4f73] bg-[#0e2747] p-6 shadow-2xl shadow-black/60"
+            className="toast-in w-full max-w-sm rounded-xl border border-[color:var(--border-strong)] bg-[var(--panel)] p-6 shadow-2xl shadow-black/60"
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
@@ -235,14 +235,14 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
                 value={promptValue}
                 onChange={(e) => setPromptValue(e.target.value)}
                 placeholder={promptState.placeholder || ""}
-                className="w-full rounded-xl border border-[#2c4f73] bg-[#0a1f3a] px-3.5 py-3 text-[15px] text-white placeholder:text-[#7f97b5] focus:border-[#7fb6d4] focus:outline-none"
+                className="w-full rounded-xl border border-[color:var(--border-strong)] bg-[var(--panel-deep)] px-3.5 py-3 text-[15px] text-white placeholder:text-[color:var(--muted-2)] focus:border-[color:var(--accent2)] focus:outline-none"
               />
             </label>
             <div className="mt-6 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => closePrompt(null)}
-                className="flex-1 rounded-full border border-[#2c4f73] py-2.5 text-sm font-bold text-white hover:border-[#7fb6d4]"
+                className="flex-1 rounded-full border border-[color:var(--border-strong)] py-2.5 text-sm font-bold text-white hover:border-[color:var(--accent2)]"
               >
                 Cancel
               </button>

@@ -463,12 +463,12 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
 export function PlaylistMenu({ song }: { song: Track }) {
   const { user, myPlaylists, addToPlaylist, createPlaylist } = useLibrary();
   return (
-    <div className="absolute bottom-full right-0 z-50 mb-2 w-60 rounded-md bg-[#17365f] p-1.5">
-      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#a8bed8]">
+    <div className="absolute bottom-full right-0 z-50 mb-2 w-60 rounded-md bg-[var(--surface-3)] p-1.5">
+      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
         Add to playlist
       </p>
       {!user ? (
-        <Link href="/login?next=/library" className="block rounded px-3 py-2 text-sm text-white hover:bg-[#14304d]">
+        <Link href="/login?next=/library" className="block rounded px-3 py-2 text-sm text-white hover:bg-[var(--surface-hover)]">
           Log in to create playlists
         </Link>
       ) : (
@@ -477,15 +477,15 @@ export function PlaylistMenu({ song }: { song: Track }) {
             <button
               key={p.id}
               onClick={() => addToPlaylist(p.id, song)}
-              className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-sm text-white hover:bg-[#14304d]"
+              className="flex w-full items-center justify-between rounded px-3 py-2 text-left text-sm text-white hover:bg-[var(--surface-hover)]"
             >
               <span className="truncate">{p.name}</span>
-              <span className="text-xs text-[#a8bed8]">{p.songIds.length}</span>
+              <span className="text-xs text-[color:var(--muted)]">{p.songIds.length}</span>
             </button>
           ))}
           <button
             onClick={() => createPlaylist(song)}
-            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-white hover:bg-[#14304d]"
+            className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm font-semibold text-white hover:bg-[var(--surface-hover)]"
           >
             <Plus className="h-4 w-4" /> New playlist
           </button>

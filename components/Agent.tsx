@@ -243,8 +243,8 @@ export default function Agent() {
       >
         {messages.map((m) => (
           <div key={m.id} className="flex items-start gap-2.5">
-            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#2a2a2a]">
-              <Bot className="h-4 w-4 text-[#a8bed8]" />
+            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--surface-3)]">
+              <Bot className="h-4 w-4 text-[color:var(--muted)]" />
             </span>
             <p
               className={`max-w-[92%] rounded-2xl rounded-tl-md px-4 py-2.5 text-sm leading-relaxed ${
@@ -252,7 +252,7 @@ export default function Agent() {
                   ? "bg-emerald-500/10 text-emerald-200"
                   : m.kind === "error"
                     ? "bg-rose-500/10 text-rose-200"
-                    : "bg-[#242424] text-white"
+                    : "bg-[var(--surface-2)] text-white"
               }`}
             >
               {m.text}
@@ -292,7 +292,7 @@ export default function Agent() {
                       src={smallThumb(v.thumbnail)}
                       alt=""
                       loading="lazy"
-                      className="aspect-video h-11 rounded-sm object-contain bg-[#0b1c30]"
+                      className="aspect-video h-11 rounded-sm object-contain bg-[var(--bg)]"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = "none";
                       }}
@@ -309,7 +309,7 @@ export default function Agent() {
                     <span className="block truncate text-sm font-semibold text-white">
                       {v.title}
                     </span>
-                    <span className="block truncate text-xs text-[#a8bed8]">
+                    <span className="block truncate text-xs text-[color:var(--muted)]">
                       {canonicalArtist({ channel: v.channel, title: v.title, query: `${song} ${artist}` })}
                       {v.duration ? ` · ${fmtDur(v.duration)}` : ""}
                       {v.live ? " · LIVE" : ""}
@@ -325,7 +325,7 @@ export default function Agent() {
                       disabled={adding !== null || inLibrary}
                       title={inLibrary ? "Already in Wavvy" : "Add to Wavvy"}
                       className="btn-press shrink-0 rounded-full px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
-                      style={{ background: inLibrary ? "#2a2a2a" : "var(--accent)" }}
+                      style={{ background: inLibrary ? "var(--surface-3)" : "var(--accent)" }}
                     >
                       {adding === v.videoId
                         ? "Checking…"
@@ -348,14 +348,14 @@ export default function Agent() {
             onChange={(e) => setSong(e.target.value)}
             placeholder="Song name"
             aria-label="Song name"
-            className="w-full rounded-lg border border-[#22405f] bg-[#242424] px-4 py-3 text-sm text-white placeholder:text-[#7f97b5] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none"
+            className="w-full rounded-lg border border-[color:var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-white placeholder:text-[color:var(--muted-2)] hover:border-[color:var(--border-strong)] focus:border-[color:var(--accent2)] focus:outline-none"
           />
           <input
             value={artist}
             onChange={(e) => setArtist(e.target.value)}
             placeholder="Artist name"
             aria-label="Artist name"
-            className="w-full rounded-lg border border-[#22405f] bg-[#242424] px-4 py-3 text-sm text-white placeholder:text-[#7f97b5] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none"
+            className="w-full rounded-lg border border-[color:var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-white placeholder:text-[color:var(--muted-2)] hover:border-[color:var(--border-strong)] focus:border-[color:var(--accent2)] focus:outline-none"
           />
         </div>
         <button
@@ -367,7 +367,7 @@ export default function Agent() {
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
           {busy ? "Searching…" : "Ask"}
         </button>
-        <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-[#7f97b5]">
+        <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-[color:var(--muted-2)]">
           <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           Only songs are auto-approved. Podcasts, gameplay, news and long videos are rejected
           automatically. Songs added here play from YouTube, so they need internet and can&apos;t be

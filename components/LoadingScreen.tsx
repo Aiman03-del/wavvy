@@ -71,7 +71,7 @@ export default function LoadingScreen() {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] grid place-items-center bg-[#0b1c30] transition-opacity duration-400 ${
+      className={`fixed inset-0 z-[100] grid place-items-center bg-[var(--bg)] transition-opacity duration-400 ${
         phase === "fade" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >

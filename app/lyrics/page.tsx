@@ -12,7 +12,7 @@ export default function Page() {
         <h1 data-fade className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
           Lyrics
         </h1>
-        <p data-fade className="mt-1 text-sm text-[#a8bed8]">
+        <p data-fade className="mt-1 text-sm text-[color:var(--muted)]">
           Lines highlight as they are sung. Tap any line to jump to that part. Play any song on Wavvy and follow along here — logged-out visitors see a preview, and a free account unlocks full lyrics.
         </p>
         <div data-reveal className="mt-6 pb-10">

@@ -24,7 +24,7 @@ export default function ArtistPhoto({
   const show = photo && !failed;
   return (
     <span
-      className={`relative grid aspect-[3/4] place-items-center overflow-hidden rounded-sm bg-[#17365f] ${className}`}
+      className={`relative grid aspect-[3/4] place-items-center overflow-hidden rounded-sm bg-[var(--surface-3)] ${className}`}
     >
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element

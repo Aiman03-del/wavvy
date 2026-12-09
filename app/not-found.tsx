@@ -16,7 +16,7 @@ export default function NotFound() {
     <AppShell>
       <section className="flex flex-col items-center px-4 pb-24 pt-14 text-center sm:pt-20">
         <LogoMark className="h-14 w-[84px]" />
-        <p className="mt-8 text-xs font-bold uppercase tracking-[0.28em] text-[#7f97b5]">
+        <p className="mt-8 text-xs font-bold uppercase tracking-[0.28em] text-[color:var(--muted-2)]">
           Error 404
         </p>
         <h1 className="font-display mt-3 text-[44px] font-semibold leading-[1.02] tracking-tight text-white sm:text-[64px]">
@@ -26,7 +26,7 @@ export default function NotFound() {
             doesn&apos;t exist.
           </span>
         </h1>
-        <p className="mt-5 max-w-md text-sm leading-relaxed text-[#a8bed8] sm:text-base">
+        <p className="mt-5 max-w-md text-sm leading-relaxed text-[color:var(--muted)] sm:text-base">
           The page you&apos;re looking for isn&apos;t here — it may have moved, or the
           link might be wrong. The music, though, is still playing.
         </p>
@@ -41,14 +41,14 @@ export default function NotFound() {
           </Link>
           <Link
             href="/trending"
-            className="btn-press inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0e2747] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#122f52]"
+            className="btn-press inline-flex items-center gap-2 rounded-full border border-white/15 bg-[var(--panel)] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--surface-hover)]"
           >
             <Flame size={17} strokeWidth={2.4} />
             Trending songs
           </Link>
           <Link
             href="/agent"
-            className="btn-press inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0e2747] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#122f52]"
+            className="btn-press inline-flex items-center gap-2 rounded-full border border-white/15 bg-[var(--panel)] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--surface-hover)]"
           >
             <Sparkles size={17} strokeWidth={2.4} />
             Ask Wavvy AI

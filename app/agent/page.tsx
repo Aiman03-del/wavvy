@@ -11,7 +11,7 @@ export default function Page() {
         <h1 data-fade className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
           Ask Wavvy AI
         </h1>
-        <p data-fade className="mt-1 text-sm text-[#a8bed8]">
+        <p data-fade className="mt-1 text-sm text-[color:var(--muted)]">
           Tell the agent a song and artist — it finds matches, you pick one, and real songs
           are added automatically. Bangla, Hindi, Pakistani, English or K-pop: if it is a
           real song, Wavvy AI checks it, finds the true artist, and puts it in Trending.

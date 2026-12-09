@@ -46,14 +46,14 @@ export default function Page() {
         <h1 data-fade className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
           Artists
         </h1>
-        <p data-fade className="mt-1 text-sm text-[#a8bed8]">
+        <p data-fade className="mt-1 text-sm text-[color:var(--muted)]">
           Every singer on Wavvy gets a profile automatically — from Bangla bands like Warfaze, Nemesis, Artcell and Aurthohin to Coke Studio Bangla, Arijit Singh and global stars. Open a profile to play their songs, or follow them to keep them in your library.
         </p>
         <div data-fade className="mt-5 flex max-w-[640px] items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a8bed8]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[color:var(--muted)]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search artists"
-              className="w-full rounded-full border border-transparent bg-[#122f52] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-[#a8bed8] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none" />
+              className="w-full rounded-full border border-transparent bg-[var(--surface-hover)] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-[color:var(--muted)] hover:border-[color:var(--border-strong)] focus:border-[color:var(--accent2)] focus:outline-none" />
           </div>
           <SortSelect value={sort} onChange={setSort} options={SORTS} label="Sort artists" />
         </div>
@@ -62,7 +62,7 @@ export default function Page() {
             const slug = slugify(a.name);
             const following = follows.has(slug);
             return (
-              <div key={a.name} className="group rounded-md border border-[#22405f] bg-[#0e2438] p-3 transition-colors hover:bg-[#10263f]">
+              <div key={a.name} className="group rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] p-3 transition-colors hover:bg-[var(--surface)]">
                 <Link href={`/artist/${slug}`} className="block">
                   <span className="relative block">
 <ArtistPhoto name={a.name} photo={a.photo} className="w-full" />
@@ -77,7 +77,7 @@ export default function Page() {
                     <span className="truncate">{a.name}</span>
                     <BadgeCheck className="h-4 w-4 shrink-0" style={{ color: "var(--accent2)" }} />
                   </span>
-                  <span className="mt-1 block text-[13px] text-[#a8bed8]">
+                  <span className="mt-1 block text-[13px] text-[color:var(--muted)]">
                     Artist · {a.count} {a.count === 1 ? "song" : "songs"}
                   </span>
                 </Link>
@@ -86,7 +86,7 @@ export default function Page() {
                   className={`mt-3 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
                     following
                       ? "bg-white text-black"
-                      : "border border-[#2c4f73] text-white hover:border-[#7fb6d4]"
+                      : "border border-[color:var(--border-strong)] text-white hover:border-[color:var(--accent2)]"
                   }`}
                 >
                   {following ? "Following" : user ? "Follow" : "Log in to follow"}
@@ -95,9 +95,9 @@ export default function Page() {
             );
           })}
         </div>
-        {!visible.length && <p className="pb-10 text-sm text-[#a8bed8]">No artists found for &ldquo;{query}&rdquo;.</p>}
+        {!visible.length && <p className="pb-10 text-sm text-[color:var(--muted)]">No artists found for &ldquo;{query}&rdquo;.</p>}
         {visible.length > 0 && (
-          <p className="pt-2 text-center text-sm tabular-nums text-[#a8bed8]">
+          <p className="pt-2 text-center text-sm tabular-nums text-[color:var(--muted)]">
             {visible.length} artists{totalPages > 1 ? ` · Page ${safePage} of ${totalPages}` : ""}
           </p>
         )}
