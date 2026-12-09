@@ -83,6 +83,9 @@ const SEARCH_ALIASES: Record<string, string[]> = {
   encore: ["Encore (Bangladeshi band)"],
   black: ["Black (Bangladeshi band)"],
   ashes: ["Ashes (Bangladeshi band)"],
+  arbovirus: ["Arbovirus (Bangladeshi band)"],
+  renaissance: ["Renaissance (Bangladeshi band)"],
+  "renaissance band": ["Renaissance (Bangladeshi band)"],
 };
 
 async function fromWikipedia(name: string): Promise<PhotoResult | null> {
@@ -98,7 +101,7 @@ async function fromWikipedia(name: string): Promise<PhotoResult | null> {
       const thumb = page?.thumbnail?.source?.split("?")[0];
       // Exact title alone is not enough ("Black" the colour, "Bay of
       // Bengal" the sea, "Popeye"): the intro must be about music.
-      if (thumb && titleMatches(page.title, name) && MUSIC_WORDS.test(page.extract || "")) {
+      if (thumb && !/logo/i.test(thumb) && titleMatches(page.title, name) && MUSIC_WORDS.test(page.extract || "")) {
         return { photo: thumb, source: `wikipedia-${lang}` };
       }
     }
@@ -116,7 +119,7 @@ async function fromWikipedia(name: string): Promise<PhotoResult | null> {
       );
       for (const page of pages) {
         const thumb = page?.thumbnail?.source?.split("?")[0];
-        if (!thumb || !titleMatches(page.title, name)) continue;
+        if (!thumb || /logo/i.test(thumb) || !titleMatches(page.title, name)) continue;
         // A same-named non-music page must not win.
         if (!MUSIC_WORDS.test(page.extract || "") && !MUSIC_WORDS.test(page.title)) continue;
         return { photo: thumb, source: `wikipedia-${lang}` };
@@ -171,7 +174,9 @@ async function fromMusicBrainz(name: string): Promise<PhotoResult | null> {
 
 export async function fetchArtistPhoto(name: string): Promise<PhotoResult | null> {
   const aliases = SEARCH_ALIASES[name.trim().toLowerCase()] || [];
-  for (const variant of [...aliases, ...nameVariants(name)]) {
+  // Ambiguous names (Black, James, Encore…) must never fall back to the
+  // bare name — that lands on a different same-named artist abroad.
+  for (const variant of aliases.length ? aliases : nameVariants(name)) {
     const hit =
       (await fromWikipedia(variant)) ||
       (await fromDeezer(variant)) ||
