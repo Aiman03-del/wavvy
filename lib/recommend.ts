@@ -60,3 +60,78 @@ export function recommend(
     .slice(0, limit)
     .map(({ track, reason }) => ({ track, reason }));
 }
+
+export type ForYou = {
+  /** The last (up to) 5 distinct songs the user played, newest first. */
+  seeds: Track[];
+  picks: Recommendation[];
+  topMoods: string[];
+  topArtists: string[];
+};
+
+/**
+ * "For You" auto-playlist: built only from the last 5 played songs.
+ * Each seed votes for its artist (strong) and mood/genre (medium),
+ * newest seed weighing most, so the mix follows what the user is
+ * listening to right now and reshuffles as their last 5 change.
+ * Seed songs themselves are excluded; no history -> trending picks.
+ */
+export function forYouPlaylist(
+  tracks: Track[],
+  history: { id: string; at: number }[],
+  limit = 20
+): ForYou {
+  const byId = new Map(tracks.map((t) => [String(t.id), t]));
+  const seeds: Track[] = [];
+  for (const h of history) {
+    const t = byId.get(String(h.id));
+    if (t && !seeds.some((s) => String(s.id) === String(t.id))) seeds.push(t);
+    if (seeds.length >= 5) break;
+  }
+  if (!seeds.length) {
+    return {
+      seeds,
+      picks: tracks.slice(0, limit).map((track) => ({ track, reason: "Trending on Wavvy" })),
+      topMoods: [],
+      topArtists: [],
+    };
+  }
+  const artistScore = new Map<string, number>();
+  const moodScore = new Map<string, number>();
+  const seedByArtist = new Map<string, Track>();
+  const seedByMood = new Map<string, Track>();
+  seeds.forEach((s, i) => {
+    const w = 5 - i; // newest seed counts most
+    const slug = artistSlug(s.artist);
+    artistScore.set(slug, (artistScore.get(slug) || 0) + w * 3);
+    moodScore.set(s.mood, (moodScore.get(s.mood) || 0) + w * 2);
+    if (!seedByArtist.has(slug)) seedByArtist.set(slug, s);
+    if (!seedByMood.has(s.mood)) seedByMood.set(s.mood, s);
+  });
+  const seedIds = new Set(seeds.map((s) => String(s.id)));
+  const picks = tracks
+    .filter((t) => !seedIds.has(String(t.id)))
+    .map((track, idx) => {
+      const a = artistScore.get(artistSlug(track.artist)) || 0;
+      const m = moodScore.get(track.mood) || 0;
+      const score = a + m - idx * 0.01;
+      const reason =
+        a > 0
+          ? `More from ${track.artist} — like “${seedByArtist.get(artistSlug(track.artist))?.title}”`
+          : m > 0
+            ? `${track.mood} like “${seedByMood.get(track.mood)?.title}”`
+            : "A fresh pick beside your recent songs";
+      return { track, reason, score };
+    })
+    .sort((x, y) => y.score - x.score)
+    .slice(0, limit)
+    .map(({ track, reason }) => ({ track, reason }));
+  const top = (map: Map<string, number>, name: (k: string) => string) =>
+    [...map.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => name(k));
+  return {
+    seeds,
+    picks,
+    topMoods: top(moodScore, (k) => k),
+    topArtists: top(artistScore, (slug) => seedByArtist.get(slug)?.artist || slug),
+  };
+}

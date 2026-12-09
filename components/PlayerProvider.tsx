@@ -266,8 +266,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         const counts = JSON.parse(localStorage.getItem("wavvy-plays") || "{}");
         counts[String(song.id)] = (counts[String(song.id)] || 0) + 1;
         localStorage.setItem("wavvy-plays", JSON.stringify(counts));
-        // Listening history is a logged-in feature.
-        if (localStorage.getItem("wavvy-logged-in")) {
+        // Listening history stays on this device and powers For You.
+        {
           const hist = JSON.parse(localStorage.getItem("wavvy-history") || "[]") as { id: string; at: number }[];
           const nextHist = [{ id: String(song.id), at: Date.now() }, ...hist.filter((h) => h.id !== String(song.id))].slice(0, 50);
           localStorage.setItem("wavvy-history", JSON.stringify(nextHist));

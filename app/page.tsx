@@ -11,7 +11,7 @@ import { slugify } from "@/lib/artists";
 import Cover from "@/components/Cover";
 import ArtistPhoto from "@/components/ArtistPhoto";
 import TrackRow, { SongActions } from "@/components/TrackRow";
-import { recommend } from "@/lib/recommend";
+import { forYouPlaylist } from "@/lib/recommend";
 import AppShell from "@/components/AppShell";
 import { useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
@@ -50,8 +50,9 @@ function SectionHead({ title, href, kicker }: { title: string; href?: string; ki
 export default function Page() {
   const router = useRouter();
   const player = usePlayer();
-  const { tracks, track, playTrack, toggle, artists, follows, toggleFollow, user, history, liked } = useLibrary();
-  const madeForYou = recommend(tracks, history, liked, follows, 8);
+  const { tracks, track, playTrack, toggle, artists, follows, toggleFollow, user, history } = useLibrary();
+  const forYou = forYouPlaylist(tracks, history, 8);
+  const madeForYou = forYou.picks;
   const [greeting, setGreeting] = useState("Good evening");
   useEffect(() => {
     const h = new Date().getHours();
@@ -254,12 +255,21 @@ export default function Page() {
         <section className="pt-14">
           <div data-reveal>
             <SectionHead
-              kicker={history.length ? "Based on what you play" : "Start listening, it learns your taste"}
-              title="Made for you"
-              href="/trending"
+              kicker={forYou.seeds.length ? `From your last ${forYou.seeds.length} songs` : "Start listening, it learns your taste"}
+              title="For You"
+              href="/for-you"
             />
           </div>
-          <div data-reveal className="mt-6">
+          {madeForYou.length > 0 && (
+            <button
+              onClick={() => playTrack(madeForYou.map((r) => r.track), 0)}
+              className="btn-press mt-5 flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-bold text-white"
+              style={{ background: "var(--accent)" }}
+            >
+              <Play className="h-4 w-4 fill-current" /> Play For You
+            </button>
+          )}
+          <div data-reveal className="mt-4">
             {madeForYou.map(({ track: t, reason }, i) => (
               <div key={t.id}>
                 <TrackRow t={t} i={i} list={madeForYou.map((r) => r.track)} />

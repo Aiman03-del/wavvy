@@ -22,6 +22,7 @@ import {
   Pause,
   Play,
   Plus,
+  Radio,
   Repeat,
   Search,
   LogOut,
@@ -54,12 +55,13 @@ const THEMES = [
 const NAV = [
   { icon: Home, label: "Home", href: "/" },
   { icon: Flame, label: "Trending", href: "/trending" },
+  { icon: Radio, label: "For You", href: "/for-you" },
   { icon: Users, label: "Artists", href: "/artists" },
   { icon: Library, label: "Library", href: "/library" },
   { icon: Sparkles, label: "Wavvy AI", href: "/agent" },
   { icon: AudioLines, label: "Lyrics", href: "/lyrics" },
 ];
-const BOTTOM_NAV = [NAV[0], NAV[1], NAV[3], NAV[4], NAV[5]];
+const BOTTOM_NAV = [NAV[0], NAV[1], NAV[2], NAV[4], NAV[5], NAV[6]];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -549,7 +551,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* ---------- Floating pill bottom nav (mobile / tablet) ---------- */}
       <nav
         aria-label="Primary"
-        className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-[#22405f] bg-[#0b1c30] px-1.5 py-1.5 lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 grid grid-cols-6 rounded-full border border-[#22405f] bg-[#0b1c30] px-1.5 py-1.5 lg:hidden"
       >
         {BOTTOM_NAV.map((item) => (
           <Link
