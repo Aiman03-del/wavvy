@@ -68,18 +68,17 @@ export async function GET(req: Request) {
 
 /**
  * POST /api/lyrics { id, lyrics }
- * Logged-in users can add/edit a song's lyrics (plain lines, or
- * [mm:ss] timed lines for sync). Saved into the song data with
- * credit; admin can later edit/delete from the admin panel.
+ * Lyrics editing is locked for users — admin only (owner decision).
+ * Admin can also edit from the admin panel.
  */
 export async function POST(req: Request) {
   const { getCurrentUser } = await import("@/lib/server/users");
   const { isAdmin } = await import("@/lib/server/auth");
-  const user = await getCurrentUser().catch(() => null);
   const admin = await isAdmin();
-  if (!user && !admin) {
-    return NextResponse.json({ error: "Log in to add lyrics.", loginRequired: true }, { status: 401 });
+  if (!admin) {
+    return NextResponse.json({ error: "Lyrics editing is locked. Only the admin can edit lyrics." }, { status: 403 });
   }
+  const user = await getCurrentUser().catch(() => null);
   const body = (await req.json().catch(() => null)) as { id?: string; lyrics?: string } | null;
   const id = body?.id || "";
   const raw = (body?.lyrics || "").trim().slice(0, 20000);
