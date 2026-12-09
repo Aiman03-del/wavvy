@@ -3,3 +3,10 @@ node_modules/
 .env*
 *.tsbuildinfo
 .vercel/
+.deploy-manifest.json
+public/icon-192.png
+public/icon-512.png
+public/icon-maskable-512.png
+public/apple-touch-icon.png
+public/keepalive.wav
+app/icon.png
