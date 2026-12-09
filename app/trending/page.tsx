@@ -9,14 +9,25 @@ import TrackRow, { TrackTableHead } from "@/components/TrackRow";
 import { useLibrary } from "@/components/Library";
 import { matchesSearch } from "@/lib/search";
 import Link from "next/link";
+import SortSelect from "@/components/SortSelect";
 
 const MOODS = ["All", "Chill", "Happy", "Sad", "Party", "Focus"];
+type SortKey = "trending" | "name" | "artist" | "newest" | "duration-asc" | "duration-desc";
+const SORTS: { value: SortKey; label: string }[] = [
+  { value: "trending", label: "Trending" },
+  { value: "name", label: "Name A–Z" },
+  { value: "artist", label: "Artist A–Z" },
+  { value: "newest", label: "Newest first" },
+  { value: "duration-asc", label: "Shortest first" },
+  { value: "duration-desc", label: "Longest first" },
+];
 
 function TrendingInner() {
   const params = useSearchParams();
   const { tracks } = useLibrary();
   const [query, setQuery] = useState("");
   const [mood, setMood] = useState("All");
+  const [sort, setSort] = useState<SortKey>("trending");
 
   useEffect(() => {
     setQuery(params.get("q") || "");
@@ -25,9 +36,19 @@ function TrendingInner() {
     setMood(m && MOODS.includes(m) ? m : "All");
   }, [params]);
 
-  const visible = tracks.filter(
+  const filtered = tracks.filter(
     (t) => matchesSearch(query, t.title, t.artist, t.album) && (mood === "All" || t.mood === mood)
   );
+  const visible = [...filtered].sort((a, b) => {
+    switch (sort) {
+      case "name": return a.title.localeCompare(b.title);
+      case "artist": return a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title);
+      case "newest": return (b.addedAt || 0) - (a.addedAt || 0);
+      case "duration-asc": return (a.durationSec || 0) - (b.durationSec || 0);
+      case "duration-desc": return (b.durationSec || 0) - (a.durationSec || 0);
+      default: return 0;
+    }
+  });
 
   return (
     <section className="pt-2 sm:pt-4">
@@ -51,7 +72,8 @@ function TrendingInner() {
         </div>
       </div>
 
-      <div data-fade className="relative mt-5 max-w-[420px]">
+      <div data-fade className="mt-5 flex max-w-[640px] items-center gap-2">
+        <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a8bed8]" />
         <input
           value={query}
@@ -59,6 +81,8 @@ function TrendingInner() {
           placeholder="Search songs or artists"
           className="w-full rounded-full border border-transparent bg-[#122f52] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-[#a8bed8] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none"
         />
+        </div>
+        <SortSelect value={sort} onChange={setSort} options={SORTS} label="Sort songs" />
       </div>
 
       <div data-reveal className="mt-5 pb-10">

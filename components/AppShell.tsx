@@ -40,7 +40,6 @@ import Cover, { EqBars } from "@/components/Cover";
 import Logo from "@/components/Logo";
 import { PlaylistMenu, fmt, useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
-import ShareButton from "@/components/ShareButton";
 import { matchesSearch } from "@/lib/search";
 import { artistSlug } from "@/lib/artists";
 
@@ -435,7 +434,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1.5">
               <Heart className={`h-4 w-4 ${liked.has(track.id) ? "fill-[var(--accent2)] text-[var(--accent2)]" : "text-[#a8bed8] hover:text-white"}`} />
             </button>
-            {track.id !== "empty" && <ShareButton track={track} iconClassName="h-4 w-4" />}
             {playing && <EqBars className="h-3.5 shrink-0" />}
           </div>
 
@@ -523,15 +521,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 rounded-full border border-[#22405f] bg-[#0e2438] px-3 pb-2.5 pt-2 lg:hidden">
         <div className="px-6">{seekBar("block w-full")}</div>
         <div className="mt-1.5 flex items-center gap-2.5">
-          <Cover track={track} className="aspect-video h-9 rounded-sm" letterClass="hidden" />
+          <Cover track={track} className="aspect-video h-11 rounded-md" letterClass="hidden" />
           <Link prefetch={false} href="/lyrics" className="min-w-0 flex-1 text-left">
-            <span className="block truncate text-sm font-semibold text-white">{track.title}</span>
+            <span className="block text-sm font-semibold leading-snug text-white [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">{track.title}</span>
             <span className="block truncate text-xs text-[#a8bed8]">{track.artist}</span>
           </Link>
           <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1.5">
             <Heart className={`h-5 w-5 ${liked.has(track.id) ? "fill-[var(--accent2)] text-[var(--accent2)]" : "text-[#a8bed8]"}`} />
           </button>
-          {track.id !== "empty" && <ShareButton track={track} iconClassName="h-5 w-5" className="!h-9 !w-7" />}
           <button onClick={player.prev} aria-label="Previous track" className="shrink-0 p-1.5 text-white">
             <SkipBack className="h-6 w-6 fill-current" />
           </button>

@@ -10,12 +10,13 @@ import Link from "next/link";
 import { Pause, Play } from "lucide-react";
 import { lyricStart } from "@/lib/tracks";
 import Cover from "@/components/Cover";
+import LyricsEditor from "@/components/LyricsEditor";
 import { useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
 
 export default function LyricsPanel() {
   const player = usePlayer();
-  const { tracks, track, playTrack, toggle, user } = useLibrary();
+  const { tracks, track, playTrack, toggle, user, ensureLyrics } = useLibrary();
   const { playing, time, duration } = player;
   const lyricsRef = useRef<HTMLDivElement>(null);
 
@@ -29,6 +30,9 @@ export default function LyricsPanel() {
     },
     [track, duration]
   );
+
+  // Only a hook line stored? Pull synced lyrics from LRCLIB (cached).
+  useEffect(() => { ensureLyrics(track); }, [track, ensureLyrics]);
 
   const activeLine = useMemo(() => {
     if (!player.current) return -1;
@@ -76,6 +80,7 @@ export default function LyricsPanel() {
           <p className="mt-4 text-[13px] leading-relaxed text-white/60">
             Lines highlight as they are sung. Tap any line to jump to that part of the song.
           </p>
+          <div className="mt-5">{track.id !== "empty" && <LyricsEditor track={track} />}</div>
         </div>
         <div className="relative min-w-0">
           <div

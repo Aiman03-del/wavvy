@@ -2,14 +2,35 @@
 
 /** Artists: all artist profiles grid. Follow requires login. */
 import Link from "next/link";
-import { BadgeCheck, Play } from "lucide-react";
+import { useState } from "react";
+import { BadgeCheck, Play, Search } from "lucide-react";
+import SortSelect from "@/components/SortSelect";
+import { matchesSearch } from "@/lib/search";
 import { slugify } from "@/lib/artists";
 import AppShell from "@/components/AppShell";
 import ArtistPhoto from "@/components/ArtistPhoto";
 import { useLibrary } from "@/components/Library";
 
+type SortKey = "name" | "name-desc" | "songs-desc" | "songs-asc";
+const SORTS: { value: SortKey; label: string }[] = [
+  { value: "name", label: "Name A–Z" },
+  { value: "name-desc", label: "Name Z–A" },
+  { value: "songs-desc", label: "Most songs" },
+  { value: "songs-asc", label: "Fewest songs" },
+];
+
 export default function Page() {
   const { artists, follows, toggleFollow, user } = useLibrary();
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("name");
+  const visible = artists
+    .filter((a) => matchesSearch(query, a.name))
+    .sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name)
+      : sort === "name-desc" ? b.name.localeCompare(a.name)
+      : sort === "songs-desc" ? b.count - a.count || a.name.localeCompare(b.name)
+      : a.count - b.count || a.name.localeCompare(b.name)
+    );
   return (
     <AppShell>
       <section className="pt-2 sm:pt-4">
@@ -19,8 +40,16 @@ export default function Page() {
         <p data-fade className="mt-1 text-sm text-[#a8bed8]">
           Every singer on Wavvy gets a profile automatically — from Bangla bands like Warfaze, Nemesis, Artcell and Aurthohin to Coke Studio Bangla, Arijit Singh and global stars. Open a profile to play their songs, or follow them to keep them in your library.
         </p>
+        <div data-fade className="mt-5 flex max-w-[640px] items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a8bed8]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search artists"
+              className="w-full rounded-full border border-transparent bg-[#122f52] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-[#a8bed8] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none" />
+          </div>
+          <SortSelect value={sort} onChange={setSort} options={SORTS} label="Sort artists" />
+        </div>
         <div data-reveal className="mt-6 grid grid-cols-2 gap-2 pb-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {artists.map((a) => {
+          {visible.map((a) => {
             const slug = slugify(a.name);
             const following = follows.has(slug);
             return (
@@ -57,6 +86,7 @@ export default function Page() {
             );
           })}
         </div>
+        {!visible.length && <p className="pb-10 text-sm text-[#a8bed8]">No artists found for &ldquo;{query}&rdquo;.</p>}
       </section>
     </AppShell>
   );

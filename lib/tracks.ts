@@ -18,6 +18,8 @@ export type Track = {
   /** Set for requested songs: played audio-only via a hidden embed. */
   youtubeId?: string;
   durationSec?: number;
+  /** When the song was added (epoch ms) — powers "Newest" sort. */
+  addedAt?: number;
 };
 
 export const playlists = [

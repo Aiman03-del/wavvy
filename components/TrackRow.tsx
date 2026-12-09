@@ -5,7 +5,6 @@ import { Check, Download, Heart, ListPlus, Loader2, Pause, Play } from "lucide-r
 import type { Track } from "@/lib/tracks";
 import Cover, { EqBars } from "@/components/Cover";
 import { PlaylistMenu, useLibrary } from "@/components/Library";
-import ShareButton from "@/components/ShareButton";
 import { usePlayer } from "@/components/PlayerProvider";
 import { canDownloadOffline, downloadOffline, isDownloaded, removeOffline } from "@/lib/offline";
 
@@ -42,7 +41,6 @@ export function SongActions({ t, className = "" }: { t: Track; className?: strin
         </button>
         {menuTrack?.id === t.id && <PlaylistMenu song={t} />}
       </span>
-      <ShareButton track={t} />
     </span>
   );
 }
@@ -143,7 +141,7 @@ export function TrackTableHead() {
       <span>Album</span>
       <span className="text-right">Time</span>
       <span />
-      <span className="w-[100px]" />
+      <span className="w-[68px]" />
     </div>
   );
 }

@@ -17,6 +17,7 @@ export type StoredTrack = {
   coverUrl?: string;
   createdAt: number;
   addedBy?: { id: string; name: string; email?: string };
+  lyricsBy?: string;
 };
 
 const MOOD_GRADIENTS: Record<string, { gradient: string; glow: string }> = {
@@ -44,6 +45,7 @@ export function storedToTrack(song: StoredTrack): Track {
     lyrics: song.lyrics || [],
     lyricTimes: song.lyricTimes,
     uploaded: true,
+    addedAt: song.createdAt || 0,
   };
 }
 

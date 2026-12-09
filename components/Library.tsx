@@ -61,6 +61,7 @@ function requestToTrack(r: SongRequest): Track {
     ...parseLyrics(r.lyrics || ""),
     youtubeId: r.videoId,
     durationSec: r.duration,
+    addedAt: r.createdAt || 0,
   };
 }
 
@@ -92,6 +93,9 @@ type LibraryApi = {
   refreshLibrary: () => void;
   /** Optimistically insert a just-added requested song, no refresh needed. */
   addRequestedTrack: (r: SongRequest) => void;
+  /** Fetch synced lyrics (LRCLIB, cached server-side) if only a hook line is stored. */
+  ensureLyrics: (t: Track) => void;
+  applyLyrics: (id: string, lyrics: string[], lyricTimes?: number[]) => void;
 };
 
 const LibraryContext = createContext<LibraryApi | null>(null);
@@ -389,6 +393,26 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracks]);
+  const applyLyrics = useCallback((id: string, lyrics: string[], lyricTimes?: number[]) => {
+    const patch = (list: Track[]) =>
+      list.map((x) => (String(x.id) === id ? { ...x, lyrics, lyricTimes } : x));
+    setUploaded(patch);
+    setRequested(patch);
+  }, []);
+  const lyricsAsked = useRef<Set<string>>(new Set());
+  const ensureLyrics = useCallback((t: Track) => {
+    const key = String(t.id);
+    if (!t || key === "empty" || t.lyrics.length > 4 || lyricsAsked.current.has(key)) return;
+    lyricsAsked.current.add(key);
+    fetch(`/api/lyrics?id=${encodeURIComponent(key)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { lyrics?: string[]; lyricTimes?: number[] } | null) => {
+        if (!data?.lyrics?.length || data.lyrics.length <= t.lyrics.length) return;
+        applyLyrics(key, data.lyrics, data.lyricTimes);
+      })
+      .catch(() => {});
+  }, [applyLyrics]);
+
   const toggle = useCallback(() => {
     if (!player.current && tracks.length) return player.playQueue(tracks, 0);
     player.toggle();
@@ -398,9 +422,9 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
     () => ({
       tracks, track, artists, user, setUser, myPlaylists, setMyPlaylists,
       liked, toggleLike, follows, toggleFollow, history, notice, showNotice, createPlaylist, addToPlaylist,
-      menuTrack, setMenuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack,
+      menuTrack, setMenuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack, ensureLyrics, applyLyrics,
     }),
-    [tracks, track, artists, user, myPlaylists, liked, toggleLike, follows, toggleFollow, history, notice, showNotice, createPlaylist, addToPlaylist, menuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack]
+    [tracks, track, artists, user, myPlaylists, liked, toggleLike, follows, toggleFollow, history, notice, showNotice, createPlaylist, addToPlaylist, menuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack, ensureLyrics, applyLyrics]
   );
 
   return <LibraryContext.Provider value={api}>{children}</LibraryContext.Provider>;

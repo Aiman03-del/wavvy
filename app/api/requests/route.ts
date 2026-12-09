@@ -193,7 +193,7 @@ export async function PATCH(req: Request) {
     }
   }
   if (typeof body.mood === "string") item.mood = body.mood.slice(0, 30) || undefined;
-  if (typeof body.lyrics === "string") item.lyrics = body.lyrics.slice(0, 4000) || undefined;
+  if (typeof body.lyrics === "string") item.lyrics = body.lyrics.slice(0, 20000) || undefined;
   await writeJson(PATH, all);
   return NextResponse.json({ request: item });
 }

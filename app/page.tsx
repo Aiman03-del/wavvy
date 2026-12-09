@@ -10,7 +10,8 @@ import { playlists } from "@/lib/tracks";
 import { slugify } from "@/lib/artists";
 import Cover from "@/components/Cover";
 import ArtistPhoto from "@/components/ArtistPhoto";
-import { SongActions } from "@/components/TrackRow";
+import TrackRow, { SongActions } from "@/components/TrackRow";
+import { recommend } from "@/lib/recommend";
 import AppShell from "@/components/AppShell";
 import { useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
@@ -49,7 +50,8 @@ function SectionHead({ title, href, kicker }: { title: string; href?: string; ki
 export default function Page() {
   const router = useRouter();
   const player = usePlayer();
-  const { tracks, track, playTrack, toggle, artists, follows, toggleFollow, user } = useLibrary();
+  const { tracks, track, playTrack, toggle, artists, follows, toggleFollow, user, history, liked } = useLibrary();
+  const madeForYou = recommend(tracks, history, liked, follows, 8);
   const [greeting, setGreeting] = useState("Good evening");
   useEffect(() => {
     const h = new Date().getHours();
@@ -246,6 +248,27 @@ export default function Page() {
           ))}
         </div>
       </section>
+
+      {/* ---------- Made for you (personalized) ---------- */}
+      {madeForYou.length > 0 && (
+        <section className="pt-14">
+          <div data-reveal>
+            <SectionHead
+              kicker={history.length ? "Based on what you play" : "Start listening, it learns your taste"}
+              title="Made for you"
+              href="/trending"
+            />
+          </div>
+          <div data-reveal className="mt-6">
+            {madeForYou.map(({ track: t, reason }, i) => (
+              <div key={t.id}>
+                <TrackRow t={t} i={i} list={madeForYou.map((r) => r.track)} />
+                <p className="-mt-1 px-4 pb-1 text-xs text-[#7f97b5]">{reason}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ---------- Artists ---------- */}
       <section className="pt-14">

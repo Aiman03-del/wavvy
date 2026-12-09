@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   if (!(await isAdmin())) return unauthorized();
   const body = (await req.json().catch(() => null)) as
-    | { id?: string; title?: string; artist?: string }
+    | { id?: string; title?: string; artist?: string; lyrics?: string }
     | null;
   if (!body?.id || !body.title?.trim() || !body.artist?.trim()) {
     return NextResponse.json({ error: "Id, title and artist are required." }, { status: 400 });
@@ -90,6 +90,12 @@ export async function PATCH(req: Request) {
   if (!track) return NextResponse.json({ error: "Track not found." }, { status: 404 });
   track.title = body.title.trim().slice(0, 160);
   track.artist = canonicalArtist({ artist: body.artist, title: body.title }).slice(0, 160);
+  if (typeof body.lyrics === "string") {
+    const { parseLyrics } = await import("@/lib/db");
+    const parsed = parseLyrics(body.lyrics.slice(0, 20000));
+    track.lyrics = parsed.lyrics;
+    track.lyricTimes = parsed.lyricTimes;
+  }
   await writeTracks(tracks);
   return NextResponse.json({ track });
 }

@@ -21,6 +21,7 @@ export type SongRequest = VideoResult & {
   mood?: string;
   /** Short hook line / lyrics text, editable in admin. */
   lyrics?: string;
+  lyricsBy?: string;
   createdAt: number;
   /** Who added this song (email/id only sent to admin). */
   addedBy?: { id: string; name: string; email?: string };

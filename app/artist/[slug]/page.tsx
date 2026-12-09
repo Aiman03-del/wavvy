@@ -22,7 +22,6 @@ import {
 } from "@/lib/artists";
 import Cover, { EqBars } from "@/components/Cover";
 import { SongActions } from "@/components/TrackRow";
-import ShareButton from "@/components/ShareButton";
 import ArtistPhoto from "@/components/ArtistPhoto";
 import { PageLoading } from "@/components/LoadingScreen";
 import type { ArtistPhotoOverrides } from "@/lib/artistPhotos";
@@ -186,7 +185,6 @@ export default function ArtistPage() {
           >
             {follows.has(artist.slug) ? "Following" : user ? "Follow" : "Log in to follow"}
           </button>
-          <ShareButton pill title={`${artist.name} | Wavvy`} text={`🎧 Listen to ${artist.name} on Wavvy`} />
           <label className="ml-auto flex items-center gap-2 text-sm text-[#a8bed8]">
             Sort
             <select
