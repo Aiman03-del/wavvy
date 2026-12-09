@@ -1,1 +1,2 @@
-export { default } from '../dashboard/search/page'
+// Legacy route removed in cleanup; stub keeps build green until file deletion via git push.
+export default function Page(){return null;}

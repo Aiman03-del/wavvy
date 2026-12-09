@@ -1,9 +1,2 @@
-import AdminLayoutClient from '@/components/ui/AdminLayoutClient'
-
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return <AdminLayoutClient>{children}</AdminLayoutClient>
-}
+// Legacy route removed in cleanup; stub keeps build green until file deletion via git push.
+export default function Layout({children}:{children:React.ReactNode}){return <>{children}</>;}

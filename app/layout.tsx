@@ -25,7 +25,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://wavvyapp.vercel.app"),
+  metadataBase: new URL("https://wavvyplay.vercel.app"),
   title: "Wavvy — Music that moves with you",
   description:
     "Stream trending tracks, mood playlists and synced lyrics. Free music streaming, no ads, ever.",

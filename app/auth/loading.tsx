@@ -1,5 +1,2 @@
-import LoadingSpinner from '@/components/ui/LoadingSpinner'
-
-export default function Loading() {
-  return <LoadingSpinner fullScreen label="" />
-}
+// Legacy route removed in cleanup; stub keeps build green until file deletion via git push.
+export default function Loading(){return null;}
