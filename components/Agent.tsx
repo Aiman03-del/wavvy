@@ -7,7 +7,7 @@
  * the Add button adds it to the library (login required, auto-approved
  * only if it is really a song).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Loader2, Pause, Play, Search, XCircle } from "lucide-react";
 import type { SongRequest, VideoResult } from "@/lib/agent";
 import type { Track } from "@/lib/tracks";
@@ -17,8 +17,9 @@ import { useLibrary } from "@/components/Library";
 import { EqBars } from "@/components/Cover";
 import { smallThumb } from "@/lib/thumb";
 import { LoadingLogo } from "@/components/LoadingScreen";
+import { songDupKey, type ExistingSong } from "@/lib/duplicate";
 
-type Msg = { id: number; text: string; kind: "agent" | "ok" | "error" };
+type Msg = { id: number; text: string; kind: "agent" | "ok" | "error"; link?: string };
 
 const fmtDur = (s?: number) => {
   if (!s) return "";
@@ -29,7 +30,7 @@ const fmtDur = (s?: number) => {
 
 export default function Agent() {
   const player = usePlayer();
-  const { addRequestedTrack } = useLibrary();
+  const { addRequestedTrack, tracks: libraryTracks } = useLibrary();
   const [song, setSong] = useState("");
   const [artist, setArtist] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,9 +48,39 @@ export default function Agent() {
   const msgId = useRef(1);
   const chatRef = useRef<HTMLDivElement>(null);
 
-  const say = useCallback((text: string, kind: Msg["kind"] = "agent") => {
-    setMessages((m) => [...m.slice(-11), { id: msgId.current++, text, kind }]);
-  }, []);
+  const say = useCallback(
+    (text: string, kind: Msg["kind"] = "agent", link?: string) => {
+      setMessages((m) => [...m.slice(-11), { id: msgId.current++, text, kind, link }]);
+    },
+    []
+  );
+
+  // Songs already in Wavvy (by videoId or normalized title+artist):
+  // their Add button shows "Added ✓" so a song is never added twice.
+  const libraryVideoIds = useMemo(
+    () => new Set(libraryTracks.map((t) => t.youtubeId).filter(Boolean)),
+    [libraryTracks]
+  );
+  const libraryKeys = useMemo(
+    () =>
+      new Set(
+        libraryTracks.map((t) => songDupKey(t.title, t.artist)).filter(Boolean)
+      ),
+    [libraryTracks]
+  );
+  const alreadyInLibrary = useCallback(
+    (v: VideoResult) => {
+      if (libraryVideoIds.has(v.videoId)) return true;
+      const estArtist = canonicalArtist({
+        channel: v.channel,
+        title: v.title,
+        query: `${song} ${artist}`,
+      });
+      const key = songDupKey(v.title, estArtist);
+      return !!key && libraryKeys.has(key);
+    },
+    [libraryVideoIds, libraryKeys, song, artist]
+  );
 
   useEffect(() => {
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: "smooth" });
@@ -146,12 +177,24 @@ export default function Agent() {
         error?: string;
         loginRequired?: boolean;
         duplicate?: boolean;
+        existing?: ExistingSong;
       };
       if (res.status === 401 || data.loginRequired) {
         say("Log in first to add this song to Wavvy. Taking you to the login page…", "error");
         setTimeout(() => {
           window.location.href = "/login?next=/agent";
         }, 900);
+        return;
+      }
+      if (data.duplicate || res.status === 409) {
+        setAdded((prev) => new Set(prev).add(v.videoId));
+        say(
+          data.existing
+            ? `Already in Wavvy — “${data.existing.title}” by ${data.existing.artist} is already added, so it can't be added twice.`
+            : "Already in Wavvy — this song can't be added twice.",
+          "ok",
+          data.existing?.path
+        );
         return;
       }
       if (!res.ok || !data.request) {
@@ -162,12 +205,7 @@ export default function Agent() {
         // Optimistic: song appears in Trending/home instantly.
         addRequestedTrack(data.request);
         setAdded((prev) => new Set(prev).add(v.videoId));
-        say(
-          data.duplicate
-            ? "Already in Wavvy — find it in Trending."
-            : "Added to Wavvy — find it in Trending.",
-          "ok"
-        );
+        say("Added to Wavvy — find it in Trending.", "ok");
       } else {
         say(`Not added — ${data.request.reason} Pick a song instead.`, "error");
       }
@@ -200,6 +238,14 @@ export default function Agent() {
               }`}
             >
               {m.text}
+              {m.link && (
+                <>
+                  {" "}
+                  <a href={m.link} className="font-semibold underline underline-offset-2">
+                    Open song
+                  </a>
+                </>
+              )}
             </p>
           </div>
         ))}
@@ -253,14 +299,24 @@ export default function Agent() {
                   </span>
                   {isPlaying && <EqBars className="h-3.5 shrink-0" />}
                 </button>
-                <button
-                  onClick={() => add(v)}
-                  disabled={adding !== null || added.has(v.videoId)}
-                  className="btn-press shrink-0 rounded-full px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
-                  style={{ background: added.has(v.videoId) ? "#2a2a2a" : "var(--accent)" }}
-                >
-                  {adding === v.videoId ? "Checking…" : added.has(v.videoId) ? "Added ✓" : "Add"}
-                </button>
+                {(() => {
+                  const inLibrary = added.has(v.videoId) || alreadyInLibrary(v);
+                  return (
+                    <button
+                      onClick={() => add(v)}
+                      disabled={adding !== null || inLibrary}
+                      title={inLibrary ? "Already in Wavvy" : "Add to Wavvy"}
+                      className="btn-press shrink-0 rounded-full px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                      style={{ background: inLibrary ? "#2a2a2a" : "var(--accent)" }}
+                    >
+                      {adding === v.videoId
+                        ? "Checking…"
+                        : inLibrary
+                          ? "Added ✓"
+                          : "Add"}
+                    </button>
+                  );
+                })()}
               </li>
             );
           })}

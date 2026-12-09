@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { judgeSong, type SongRequest, type VideoResult } from "@/lib/agent";
 import { isAdmin } from "@/lib/server/auth";
-import { readJson, writeJson } from "@/lib/server/store";
+import { readJson, readTracks, writeJson } from "@/lib/server/store";
+import { duplicateResponse, findDuplicate } from "@/lib/server/duplicate";
 import { canonicalArtist, cleanArtistName, isLabelName } from "@/lib/artistName";
 import { classifyWithAi } from "@/lib/server/ai";
 import { getCurrentUser } from "@/lib/server/users";
@@ -57,9 +58,29 @@ export async function POST(req: Request) {
   if (!body?.videoId || !/^[A-Za-z0-9_-]{11}$/.test(body.videoId) || !body.title) {
     return NextResponse.json({ error: "Invalid song request." }, { status: 400 });
   }
-  const all = await readJson<SongRequest[]>(PATH, []);
-  const existing = all.find((r) => r.videoId === body.videoId && r.status === "approved");
-  if (existing) return NextResponse.json({ request: existing, duplicate: true });
+  const [all, tracks] = await Promise.all([
+    readJson<SongRequest[]>(PATH, []),
+    readTracks().catch(() => []),
+  ]);
+  // Duplicate guard: same song can never be added twice (videoId, or
+  // normalized title+artist). Checked before AI so duplicates are
+  // blocked fast, and again after AI with the cleaned title/artist.
+  const estimatedArtist = canonicalArtist({
+    channel: body.channel,
+    title: body.title,
+    query: body.query,
+  });
+  const dupBefore = findDuplicate(
+    { videoId: body.videoId, title: body.title, artist: estimatedArtist },
+    all,
+    tracks
+  );
+  if (dupBefore) {
+    return duplicateResponse(
+      dupBefore,
+      all.find((r) => r.id === dupBefore.id)
+    );
+  }
 
   // Real AI first (Groq); rule-based judge is the fallback.
   const ai = await classifyWithAi({
@@ -104,6 +125,14 @@ export async function POST(req: Request) {
       ? { id: adder.id, name: adder.name, email: adder.email }
       : { id: "admin", name: "Admin" },
   };
+  const dupAfter = findDuplicate(
+    { videoId: request.videoId, title: request.title, artist: request.artist || "" },
+    all,
+    tracks
+  );
+  if (dupAfter) {
+    return duplicateResponse(dupAfter, all.find((r) => r.id === dupAfter.id));
+  }
   all.unshift(request);
   await writeJson(PATH, all.slice(0, 500));
   return NextResponse.json({ request }, { status: 201 });
@@ -129,6 +158,21 @@ export async function PATCH(req: Request) {
   const all = await readJson<SongRequest[]>(PATH, []);
   const item = all.find((r) => r.id === body.id);
   if (!item) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  if (body.status === "approved" && item.status !== "approved") {
+    // Approving must not create a duplicate of a song already in Wavvy.
+    const tracks = await readTracks().catch(() => []);
+    const dup = findDuplicate(
+      {
+        videoId: item.videoId,
+        title: (body.title || item.title).trim(),
+        artist: body.artist?.trim() || item.artist || "",
+      },
+      all,
+      tracks,
+      item.id
+    );
+    if (dup) return duplicateResponse(dup, all.find((r) => r.id === dup.id));
+  }
   if (body.status === "approved" || body.status === "rejected") {
     item.status = body.status;
     item.reason = `Manually ${body.status} by admin.`;

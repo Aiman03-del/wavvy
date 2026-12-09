@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { del } from "@vercel/blob";
 import { isAdmin } from "@/lib/server/auth";
-import { readTracks, writeTracks } from "@/lib/server/store";
+import { readJson, readTracks, writeTracks } from "@/lib/server/store";
+import { duplicateResponse, findDuplicate } from "@/lib/server/duplicate";
+import type { SongRequest } from "@/lib/agent";
 import type { StoredTrack } from "@/lib/db";
 import { canonicalArtist } from "@/lib/artistName";
 import { getCurrentUser } from "@/lib/server/users";
@@ -60,7 +62,16 @@ export async function POST(req: Request) {
       .then((u) => (u ? { id: u.id, name: u.name, email: u.email } : { id: "admin", name: "Admin" }))
       .catch(() => ({ id: "admin", name: "Admin" })),
   };
-  const tracks = await readTracks();
+  const [tracks, requests] = await Promise.all([
+    readTracks(),
+    readJson<SongRequest[]>("meta/requests.json", []).catch(() => []),
+  ]);
+  const dup = findDuplicate(
+    { title: track.title, artist: track.artist },
+    requests,
+    tracks
+  );
+  if (dup) return duplicateResponse(dup);
   tracks.unshift(track);
   await writeTracks(tracks);
   return NextResponse.json({ track }, { status: 201 });
