@@ -2,9 +2,10 @@
 
 /** Artists: all artist profiles grid. Follow requires login. */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Play, Search } from "lucide-react";
 import SortSelect from "@/components/SortSelect";
+import Pagination from "@/components/Pagination";
 import { matchesSearch } from "@/lib/search";
 import { slugify } from "@/lib/artists";
 import AppShell from "@/components/AppShell";
@@ -23,6 +24,9 @@ export default function Page() {
   const { artists, follows, toggleFollow, user } = useLibrary();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("name");
+  const [page, setPage] = useState(1);
+  const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setPage(1), [query, sort]);
   const visible = artists
     .filter((a) => matchesSearch(query, a.name))
     .sort((a, b) =>
@@ -31,6 +35,11 @@ export default function Page() {
       : sort === "songs-desc" ? b.count - a.count || a.name.localeCompare(b.name)
       : a.count - b.count || a.name.localeCompare(b.name)
     );
+  const PER_PAGE = 20;
+  const totalPages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageArtists = visible.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const goPage = (p: number) => { setPage(p); gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
     <AppShell>
       <section className="pt-2 sm:pt-4">
@@ -48,8 +57,8 @@ export default function Page() {
           </div>
           <SortSelect value={sort} onChange={setSort} options={SORTS} label="Sort artists" />
         </div>
-        <div data-reveal className="mt-6 grid grid-cols-2 gap-2 pb-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {visible.map((a) => {
+        <div ref={gridRef} data-reveal className="mt-6 grid scroll-mt-24 grid-cols-2 gap-2 pb-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {pageArtists.map((a) => {
             const slug = slugify(a.name);
             const following = follows.has(slug);
             return (
@@ -87,6 +96,12 @@ export default function Page() {
           })}
         </div>
         {!visible.length && <p className="pb-10 text-sm text-[#a8bed8]">No artists found for &ldquo;{query}&rdquo;.</p>}
+        {visible.length > 0 && (
+          <p className="pt-2 text-center text-sm tabular-nums text-[#a8bed8]">
+            {visible.length} artists{totalPages > 1 ? ` · Page ${safePage} of ${totalPages}` : ""}
+          </p>
+        )}
+        <Pagination page={safePage} totalPages={totalPages} onPage={goPage} label="Artist pages" />
       </section>
     </AppShell>
   );
