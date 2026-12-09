@@ -12,6 +12,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import Link from "next/link";
@@ -364,6 +365,30 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
     (list: Track[], i: number) => player.playQueue(list, i),
     [player]
   );
+
+  // Shared song link (/?song=<id>): once the library loads, put that
+  // song in the player and start it. Browsers may block autoplay
+  // without a tap — the song still sits loaded, one tap from playing.
+  // The param is removed so refresh/navigation doesn't replay it.
+  const sharedSongHandled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!tracks.length) return;
+    let id: string | null = null;
+    try {
+      id = new URLSearchParams(window.location.search).get("song");
+    } catch {}
+    if (!id || sharedSongHandled.current === id) return;
+    const idx = tracks.findIndex((t) => String(t.id) === id);
+    if (idx < 0) return; // library may still be loading; retry on change
+    sharedSongHandled.current = id;
+    player.playQueue(tracks, idx);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("song");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tracks]);
   const toggle = useCallback(() => {
     if (!player.current && tracks.length) return player.playQueue(tracks, 0);
     player.toggle();

@@ -40,6 +40,7 @@ import Cover, { EqBars } from "@/components/Cover";
 import Logo from "@/components/Logo";
 import { PlaylistMenu, fmt, useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
+import ShareButton from "@/components/ShareButton";
 
 const THEMES = [
   { id: "blue", label: "Blue", dot: "#2f7fb3" },
@@ -363,6 +364,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1.5">
               <Heart className={`h-4 w-4 ${liked.has(track.id) ? "fill-[var(--accent2)] text-[var(--accent2)]" : "text-[#a8bed8] hover:text-white"}`} />
             </button>
+            {track.id !== "empty" && <ShareButton track={track} iconClassName="h-4 w-4" />}
             {playing && <EqBars className="h-3.5 shrink-0" />}
           </div>
 
@@ -458,6 +460,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1.5">
             <Heart className={`h-5 w-5 ${liked.has(track.id) ? "fill-[var(--accent2)] text-[var(--accent2)]" : "text-[#a8bed8]"}`} />
           </button>
+          {track.id !== "empty" && <ShareButton track={track} iconClassName="h-5 w-5" className="!h-9 !w-7" />}
           <button onClick={player.prev} aria-label="Previous track" className="shrink-0 p-1.5 text-white">
             <SkipBack className="h-6 w-6 fill-current" />
           </button>

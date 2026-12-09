@@ -23,6 +23,7 @@ import {
 } from "@/lib/artists";
 import Cover, { EqBars } from "@/components/Cover";
 import { SongActions } from "@/components/TrackRow";
+import ShareButton from "@/components/ShareButton";
 import Logo from "@/components/Logo";
 import { usePlayer } from "@/components/PlayerProvider";
 import AppShell from "@/components/AppShell";
@@ -205,6 +206,7 @@ export default function PlaylistPage() {
           >
             <Shuffle className="h-4 w-4" /> Shuffle play
           </button>
+          <ShareButton pill title={`${artist.name} playlist | Wavvy`} text={`🎧 ${artist.name} — a playlist on Wavvy`} />
           <label className="ml-auto flex items-center gap-2 text-sm text-[#a8bed8]">
             Sort
             <select
