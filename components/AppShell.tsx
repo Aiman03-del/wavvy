@@ -54,6 +54,32 @@ const NAV = [
 ];
 const BOTTOM_NAV = NAV;
 
+/** Single-line song title that scrolls (marquee) only when it overflows. */
+function MarqueeTitle({ text }: { text: string }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const measure = () => {
+      const box = boxRef.current;
+      const inner = textRef.current;
+      const first = inner?.firstElementChild as HTMLElement | null;
+      if (box && first) setOverflow(Math.max(first.scrollWidth, first.offsetWidth) > box.clientWidth + 4);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text]);
+  return (
+    <span ref={boxRef} className="marquee-box block overflow-hidden whitespace-nowrap">
+      <span ref={textRef} className={overflow ? "marquee-track" : "block truncate"}>
+        <span>{text}</span>
+        {overflow && <span aria-hidden="true" className="marquee-gap">{text}</span>}
+      </span>
+    </span>
+  );
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -495,20 +521,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* ---------- Floating mini player (mobile / tablet) ---------- */}
-      <div className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 rounded-full border border-[color:var(--border)] bg-[var(--surface-2)] px-3 pb-2.5 pt-2 lg:hidden">
-        <div className="px-6">{seekBar("block w-full")}</div>
-        <div className="mt-1.5 flex items-center gap-2.5">
+      <div className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 rounded-[26px] border border-[color:var(--border)] bg-[var(--surface-2)] px-3.5 pb-2.5 pt-3 shadow-[0_18px_40px_rgba(0,0,0,0.45)] lg:hidden">
+        <div className="flex items-center gap-3">
           <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} aria-label={`Open ${track.title}`} title="Open song" className="shrink-0">
-            <Cover track={track} className="aspect-video h-11 rounded-md" letterClass="hidden" />
+            <Cover track={track} className="aspect-video h-12 rounded-lg" letterClass="hidden" />
           </Link>
-          <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} className="min-w-0 flex-1 text-left">
-            <span className="block text-sm font-semibold leading-snug text-white [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">{track.title}</span>
-            <span className="block truncate text-xs text-[color:var(--muted)]">{track.artist}</span>
+          <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} className="min-w-0 flex-1 text-left text-[15px] font-semibold leading-tight text-white">
+            <MarqueeTitle key={track.id} text={track.title} />
           </Link>
-          <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1.5">
+          {playing && <EqBars className="h-3.5 shrink-0" />}
+          <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1">
             <Heart className={`h-5 w-5 ${liked.has(track.id) ? "fill-[color:var(--accent2)] text-[color:var(--accent2)]" : "text-[color:var(--muted)]"}`} />
           </button>
-          <button onClick={player.prev} aria-label="Previous track" className="shrink-0 p-1.5 text-white">
+          <button onClick={player.prev} aria-label="Previous track" className="shrink-0 p-1 text-white">
             <SkipBack className="h-6 w-6 fill-current" />
           </button>
           <button
@@ -519,9 +544,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           >
             {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
           </button>
-          <button onClick={player.next} aria-label="Next track" className="shrink-0 p-1.5 text-white">
+          <button onClick={player.next} aria-label="Next track" className="shrink-0 p-1 text-white">
             <SkipForward className="h-6 w-6 fill-current" />
           </button>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="w-8 text-right text-[10px] tabular-nums text-[color:var(--muted)]">{fmt(time)}</span>
+          {seekBar("min-w-0 flex-1")}
+          <span className="w-8 text-[10px] tabular-nums text-[color:var(--muted)]">{fmt(duration)}</span>
         </div>
       </div>
 

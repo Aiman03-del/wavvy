@@ -128,6 +128,25 @@ body[data-wavvy-playing="1"] .logo-wave-group {
   outline-offset: 2px;
 }
 
+/* Mobile player title marquee — scrolls only when the title overflows */
+.marquee-box {
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%);
+}
+.marquee-track {
+  display: inline-flex;
+  width: max-content;
+  animation: title-marquee 9s linear infinite;
+}
+.marquee-track > span { padding-right: 2.5rem; }
+@keyframes title-marquee {
+  0%, 12% { transform: translateX(0); }
+  88%, 100% { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
+
 /* equalizer bars (now-playing indicator) */
 @keyframes eq {
   0%, 100% { transform: scaleY(0.35); }
