@@ -39,8 +39,8 @@ function FeaturedCard({ t, rank, list, big = false }: { t: Track; rank: number; 
   const playing = isCurrent && player.playing;
   return (
     <article
-      className={`group relative flex flex-col overflow-hidden rounded-md border bg-[#0e2438] ${
-        isCurrent ? "border-[var(--accent)]" : "border-[#22405f]"
+      className={`group relative flex flex-col overflow-hidden rounded-md border bg-[var(--surface-2)] ${
+        isCurrent ? "border-[color:var(--accent)]" : "border-[color:var(--border)]"
       } ${big ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : ""}`}
     >
       <button
@@ -76,17 +76,17 @@ function FeaturedCard({ t, rank, list, big = false }: { t: Track; rank: number; 
           {rank}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#a8bed8]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--muted)]">
             No. {rank} this week{t.mood ? ` · ${t.mood}` : ""}
           </p>
           <h3 className={`mt-1 break-words font-display font-semibold leading-snug text-white ${big ? "text-2xl sm:text-3xl" : "text-xl"}`}>
             {t.title}
           </h3>
-          <Link href={`/artist/${slugify(t.artist)}`} className="mt-0.5 block break-words text-sm text-[#a8bed8] hover:text-white hover:underline">
+          <Link href={`/artist/${slugify(t.artist)}`} className="mt-0.5 block break-words text-sm text-[color:var(--muted)] hover:text-white hover:underline">
             {t.artist}
           </Link>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="text-[13px] tabular-nums text-[#a8bed8]">{t.plays}</span>
+            <span className="text-[13px] tabular-nums text-[color:var(--muted)]">{t.plays}</span>
             <SongActions t={t} />
           </div>
         </div>
@@ -132,8 +132,9 @@ function TrendingInner() {
 
   const isChart = !query.trim() && mood === "All" && sort === "trending";
   const featured = isChart ? visible.slice(0, 3) : [];
-  const chart = isChart ? visible.slice(3) : visible;
-  const rankOffset = isChart ? 3 : 0;
+  const trendingRest = isChart ? visible.slice(3, 10) : [];
+  const chart = visible;
+  const rankOffset = 0;
   const totalPages = Math.max(1, Math.ceil(chart.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const pageRows = chart.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
@@ -148,38 +149,44 @@ function TrendingInner() {
       {/* Masthead */}
       <header data-fade className="border-b-2 border-white/80 pb-5">
         <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em]" style={{ color: "var(--accent2)" }}>
-          <TrendingUp className="h-4 w-4" /> The Wavvy Chart
+          <TrendingUp className="h-4 w-4" /> Trending first, then every song
         </p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
-            <h1 className="font-display text-5xl font-semibold tracking-tight text-white sm:text-6xl">Trending now</h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#a8bed8]">
-              The most played tracks on Wavvy this week — Bangla bands, Coke Studio
-              favourites, Hindi and Pakistani chart songs, and global hits.
+            <h1 className="font-display text-5xl font-semibold tracking-tight text-white sm:text-6xl">All Songs</h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[color:var(--muted)]">
+              What is trending on Wavvy right now, then the full library —
+              Bangla bands, Coke Studio favourites, Hindi and Pakistani chart
+              songs, and global hits.
             </p>
           </div>
           <div className="flex items-center gap-5">
             <div className="text-right">
               <p className="font-display text-3xl font-semibold leading-none text-white">{tracks.length}</p>
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#a8bed8]">Songs</p>
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--muted)]">Songs</p>
             </div>
             <div className="text-right">
               <p className="font-display text-3xl font-semibold leading-none text-white">{artists.length}</p>
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#a8bed8]">Artists</p>
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--muted)]">Artists</p>
             </div>
             <button
               onClick={() => visible.length && playTrack(visible, 0)}
               className="btn-press flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white"
               style={{ background: "var(--accent)" }}
             >
-              <Play className="h-4 w-4 fill-current" /> Play chart
+              <Play className="h-4 w-4 fill-current" /> Play trending
             </button>
           </div>
         </div>
       </header>
 
-      {/* Top 3 */}
+      {/* Trending: top 3 featured + ranks 4-10 */}
       {featured.length > 0 && (
+        <>
+        <div data-fade className="mt-7 flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-3xl font-semibold text-white">Trending</h2>
+          <p className="text-sm text-[#a8bed8]">Top 10 this week</p>
+        </div>
         <div data-reveal className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <FeaturedCard t={featured[0]} rank={1} list={visible} big />
           <div className="grid gap-3 sm:col-span-1 lg:col-span-2 lg:grid-cols-2">
@@ -188,10 +195,20 @@ function TrendingInner() {
             ))}
           </div>
         </div>
+        <div data-reveal className="mt-3">
+          {trendingRest.map((t, i) => (
+            <TrackRow key={t.id} t={t} i={i + 3} list={visible} />
+          ))}
+        </div>
+        </>
       )}
 
-      {/* Toolbar: mood chips + search + sort */}
-      <div data-fade className="mt-8 border-y border-[#22405f] py-3">
+      {/* All Songs toolbar: mood chips + search + sort */}
+      <div data-fade className="mt-10 flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-3xl font-semibold text-white">All Songs</h2>
+        <p className="text-sm tabular-nums text-[color:var(--muted)]">{visible.length} songs · 20 per page</p>
+      </div>
+      <div data-fade className="mt-3 border-y border-[color:var(--border)] py-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Filter by mood">
             {MOODS.map((m) => (
@@ -200,7 +217,7 @@ function TrendingInner() {
                 onClick={() => setMood(m)}
                 aria-pressed={mood === m}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  mood === m ? "bg-white text-black" : "border border-[#2c4f73] text-white hover:border-[#7fb6d4]"
+                  mood === m ? "bg-white text-black" : "border border-[color:var(--border-strong)] text-white hover:border-[color:var(--accent2)]"
                 }`}
               >
                 {m}
@@ -209,7 +226,7 @@ function TrendingInner() {
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[420px] sm:ml-auto">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#a8bed8]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[color:var(--muted)]" />
               <input
                 type="search"
                 enterKeyHint="search"
@@ -217,7 +234,7 @@ function TrendingInner() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs or artists"
                 aria-label="Search songs or artists"
-                className="w-full rounded-full border border-transparent bg-[#122f52] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-[#a8bed8] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none"
+                className="w-full rounded-full border border-transparent bg-[var(--surface-hover)] py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-[color:var(--muted)] hover:border-[color:var(--border-strong)] focus:border-[color:var(--accent2)] focus:outline-none"
               />
             </div>
             <SortSelect value={sort} onChange={setSort} options={SORTS} label="Sort songs" />
@@ -229,9 +246,9 @@ function TrendingInner() {
       <div ref={chartRef} data-reveal className="scroll-mt-24 pt-4 pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-1 pb-2">
           <h2 className="font-display text-2xl font-semibold text-white">
-            {isChart ? "The chart" : query.trim() ? `Results for “${query.trim()}”` : `${mood} songs`}
+            {query.trim() ? `Results for “${query.trim()}”` : mood !== "All" ? `${mood} songs` : "Every song on Wavvy"}
           </h2>
-          <p className="text-sm tabular-nums text-[#a8bed8]">
+          <p className="text-sm tabular-nums text-[color:var(--muted)]">
             {chart.length} song{chart.length === 1 ? "" : "s"}
             {totalPages > 1 ? ` · Page ${safePage} of ${totalPages}` : ""}
           </p>
@@ -243,7 +260,7 @@ function TrendingInner() {
               <TrackRow key={t.id} t={t} i={rankOffset + (safePage - 1) * PER_PAGE + i} list={visible} />
             ))
           ) : (
-            <div className="px-4 py-10 text-sm text-[#a8bed8]">
+            <div className="px-4 py-10 text-sm text-[color:var(--muted)]">
               <p>No results found{query.trim() ? ` for “${query.trim()}”` : ""}.</p>
               {query.trim() && (
                 <Link
@@ -258,7 +275,7 @@ function TrendingInner() {
             </div>
           )}
         </div>
-        <Pagination page={safePage} totalPages={totalPages} onPage={goPage} label="Chart pages" />
+        <Pagination page={safePage} totalPages={totalPages} onPage={goPage} label="All songs pages" />
       </div>
     </section>
   );
@@ -271,9 +288,9 @@ export default function Page() {
         fallback={
           <section className="pt-2 sm:pt-4">
             <h1 className="font-display text-5xl font-semibold tracking-tight text-white sm:text-6xl">
-              Trending now
+              All Songs
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#a8bed8]">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
               The most played tracks on Wavvy this week — Bangla band hits from
               Warfaze, Nemesis and Artcell, Coke Studio Bangla favourites, Hindi
               and Pakistani chart songs, and global trending tracks. Search by
