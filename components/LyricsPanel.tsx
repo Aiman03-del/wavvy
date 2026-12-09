@@ -8,15 +8,20 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { Pause, Play } from "lucide-react";
-import { lyricStart } from "@/lib/tracks";
+import { lyricStart, type Track } from "@/lib/tracks";
+import { songPath } from "@/lib/seo";
 import Cover from "@/components/Cover";
 import LyricsEditor from "@/components/LyricsEditor";
 import { useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
 
-export default function LyricsPanel() {
+export default function LyricsPanel({ song }: { song?: Track } = {}) {
   const player = usePlayer();
-  const { tracks, track, playTrack, toggle, user, ensureLyrics } = useLibrary();
+  const { tracks, track: currentTrack, playTrack, toggle, user, ensureLyrics } = useLibrary();
+  // On a song details page the panel is pinned to that song; on the
+  // standalone /lyrics route it follows whatever is playing.
+  const track = song ?? currentTrack;
+  const isCurrent = Boolean(player.current && String(player.current.id) === String(track.id));
   const { playing, time, duration } = player;
   const lyricsRef = useRef<HTMLDivElement>(null);
 
@@ -35,13 +40,13 @@ export default function LyricsPanel() {
   useEffect(() => { ensureLyrics(track); }, [track, ensureLyrics]);
 
   const activeLine = useMemo(() => {
-    if (!player.current) return -1;
+    if (!isCurrent) return -1;
     let active = -1;
     track.lyrics.forEach((_, i) => {
       if (time >= lineStart(i)) active = i;
     });
     return active;
-  }, [time, track, lineStart, player.current]);
+  }, [time, track, lineStart, isCurrent]);
 
   useEffect(() => {
     const box = lyricsRef.current;
@@ -61,7 +66,7 @@ export default function LyricsPanel() {
   return (
     <div
       className="overflow-hidden rounded-lg"
-      style={{ background: "color-mix(in srgb, var(--accent) 24%, #06162b)" }}
+      style={{ background: "color-mix(in srgb, var(--accent) 24%, var(--bg-deep))" }}
     >
       <div className="grid md:grid-cols-[300px_1fr]">
         <div className="p-5 sm:p-6">
@@ -71,11 +76,17 @@ export default function LyricsPanel() {
             {track.artist} · {track.album}
           </p>
           <button
-            onClick={toggle}
+            onClick={() => {
+              if (isCurrent) toggle();
+              else {
+                const i = tracks.findIndex((t) => String(t.id) === String(track.id));
+                if (i >= 0) playTrack(tracks, i);
+              }
+            }}
             className="btn-press mt-4 flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black hover:bg-white/90"
           >
-            {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
-            {playing ? "Pause" : "Play"}
+            {isCurrent && playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+            {isCurrent && playing ? "Pause" : "Play"}
           </button>
           <p className="mt-4 text-[13px] leading-relaxed text-white/60">
             Lines highlight as they are sung. Tap any line to jump to that part of the song.
@@ -105,8 +116,9 @@ export default function LyricsPanel() {
                 data-lyric-line={i}
                 onClick={() => {
                   const target = lineStart(i);
-                  if (!player.current) {
-                    playTrack(tracks, tracks.indexOf(track));
+                  if (!isCurrent) {
+                    const idx = tracks.findIndex((t) => String(t.id) === String(track.id));
+                    if (idx >= 0) playTrack(tracks, idx);
                     setTimeout(() => player.seek(target), 900);
                   } else {
                     player.seek(target);
@@ -131,7 +143,7 @@ export default function LyricsPanel() {
                   Listening is unlimited for everyone. Log in to see the full synced lyrics.
                 </p>
                 <Link
-                  href="/login?next=/lyrics"
+                  href={`/login?next=${encodeURIComponent(song ? `${songPath(song)}#lyrics` : "/lyrics")}`}
                   className="btn-press mt-4 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black hover:bg-white/90"
                 >
                   Log in for full lyrics

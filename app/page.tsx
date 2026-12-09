@@ -38,7 +38,7 @@ function SectionHead({ title, href, kicker }: { title: string; href?: string; ki
       {href && (
         <Link
           href={href}
-          className="flex shrink-0 items-center gap-1 rounded-full border border-[#22405f] px-3.5 py-1.5 text-[13px] font-semibold text-[#a8bed8] hover:border-[#7fb6d4] hover:text-white"
+          className="flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--border)] px-3.5 py-1.5 text-[13px] font-semibold text-[color:var(--muted)] hover:border-[color:var(--accent2)] hover:text-white"
         >
           Show all <ArrowRight className="h-3.5 w-3.5" />
         </Link>
@@ -66,10 +66,10 @@ export default function Page() {
     <AppShell>
       {/* ---------- Editorial hero ---------- */}
       <section className="pt-8 sm:pt-12">
-        <div className="grid items-start gap-10 border-b border-[#22405f] pb-12 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="grid items-start gap-10 border-b border-[color:var(--border)] pb-12 lg:grid-cols-[1.15fr_0.85fr]">
           <div data-fade className="min-w-0">
             <p
-              className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#a8bed8]"
+              className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[color:var(--muted)]"
             >
               <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent2)" }} />
               {greeting} — welcome to Wavvy
@@ -80,7 +80,7 @@ export default function Page() {
                 wave of sound.
               </span>
             </h1>
-            <p className="mt-6 max-w-md text-[15px] leading-relaxed text-[#a8bed8] sm:text-base">
+            <p className="mt-6 max-w-md text-[15px] leading-relaxed text-[color:var(--muted)] sm:text-base">
               Trending tracks, mood collections and lyrics that light up as they
               are sung. Free, no ads — just press play and drift.
             </p>
@@ -105,12 +105,12 @@ export default function Page() {
               )}
               <Link
                 href="/trending"
-                className="btn-press flex items-center gap-2 rounded-md border border-[#2c4f73] px-6 py-3.5 text-[15px] font-semibold text-white hover:border-[#7fb6d4]"
+                className="btn-press flex items-center gap-2 rounded-md border border-[color:var(--border-strong)] px-6 py-3.5 text-[15px] font-semibold text-white hover:border-[color:var(--accent2)]"
               >
                 Explore trending <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <p className="mt-8 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#7f97b5]">
+            <p className="mt-8 text-[12px] font-semibold uppercase tracking-[0.22em] text-[color:var(--muted-2)]">
               {tracks.length} tracks · mood collections · synced lyrics
             </p>
           </div>
@@ -121,7 +121,7 @@ export default function Page() {
                 onClick={() =>
                   featuredCurrent ? toggle() : playTrack(tracks, tracks.indexOf(featured))
                 }
-                className="group block w-full border border-[#22405f] bg-[#0e2438] p-3 text-left"
+                className="group block w-full border border-[color:var(--border)] bg-[var(--surface-2)] p-3 text-left"
                 aria-label={`${featuredCurrent && player.playing ? "Pause" : "Play"} ${featured.title} by ${featured.artist}`}
               >
                 <Cover
@@ -140,7 +140,7 @@ export default function Page() {
                     <span className="font-display mt-1 block text-[24px] font-semibold leading-tight text-white">
                       {featured.title}
                     </span>
-                    <span className="mt-0.5 block truncate text-sm text-[#a8bed8]">
+                    <span className="mt-0.5 block truncate text-sm text-[color:var(--muted)]">
                       {featured.artist} · {featured.album}
                     </span>
                   </span>
@@ -174,8 +174,8 @@ export default function Page() {
                 key={t.id}
                 className={`group flex min-w-0 items-center gap-2 rounded-md border py-2 pl-2 pr-2 transition-colors ${
                   isCurrent
-                    ? "border-[var(--accent)]/60 bg-[#10263f]"
-                    : "border-[#22405f] bg-[#10263f] hover:bg-[#10263f]"
+                    ? "border-[color:var(--accent)]/60 bg-[var(--surface)]"
+                    : "border-[color:var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)]"
                 }`}
               >
                 <button
@@ -186,9 +186,9 @@ export default function Page() {
                   <Cover track={t} className="aspect-video h-11 shrink-0 rounded-sm" letterClass="hidden" />
                   <span className="min-w-0 flex-1">
                     <span className="block whitespace-normal break-words text-sm font-semibold leading-snug text-white">{t.title}</span>
-                    <span className="block whitespace-normal break-words text-xs leading-snug text-[#a8bed8]">{t.artist}</span>
+                    <span className="block whitespace-normal break-words text-xs leading-snug text-[color:var(--muted)]">{t.artist}</span>
                   </span>
-                  <span className="font-display shrink-0 text-lg text-[#7f97b5]">
+                  <span className="font-display shrink-0 text-lg text-[color:var(--muted-2)]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </button>
@@ -211,7 +211,7 @@ export default function Page() {
           {tracks.map((t) => (
             <div
               key={t.id}
-              className="group w-[220px] shrink-0 border border-[#22405f] bg-[#0e2438] p-2.5 sm:w-[248px]"
+              className="group w-[220px] shrink-0 border border-[color:var(--border)] bg-[var(--surface-2)] p-2.5 sm:w-[248px]"
             >
               <button
                 onClick={() =>
@@ -238,7 +238,7 @@ export default function Page() {
                 </span>
               </span>
               <span className="mt-3 block whitespace-normal break-words px-1 text-[15px] font-semibold leading-snug text-white">{t.title}</span>
-              <span className="mt-0.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[#a8bed8]">
+              <span className="mt-0.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[color:var(--muted)]">
                 {t.artist} · {t.album}
               </span>
               </button>
@@ -273,7 +273,7 @@ export default function Page() {
             {madeForYou.map(({ track: t, reason }, i) => (
               <div key={t.id}>
                 <TrackRow t={t} i={i} list={madeForYou.map((r) => r.track)} />
-                <p className="-mt-1 px-4 pb-1 text-xs text-[#7f97b5]">{reason}</p>
+                <p className="-mt-1 px-4 pb-1 text-xs text-[color:var(--muted-2)]">{reason}</p>
               </div>
             ))}
           </div>
@@ -292,7 +292,7 @@ export default function Page() {
             return (
               <div
                 key={a.name}
-                className="rounded-md border border-[#22405f] bg-[#0e2438] p-3 transition-colors hover:bg-[#10263f]"
+                className="rounded-md border border-[color:var(--border)] bg-[var(--surface-2)] p-3 transition-colors hover:bg-[var(--surface)]"
               >
                 <Link href={`/artist/${slug}`} className="block">
 <ArtistPhoto name={a.name} photo={a.photo} className="w-full" />
@@ -300,7 +300,7 @@ export default function Page() {
                     <span className="truncate">{a.name}</span>
                     <BadgeCheck className="h-4 w-4 shrink-0" style={{ color: "var(--accent2)" }} />
                   </span>
-                  <span className="mt-1 block text-[13px] text-[#a8bed8]">
+                  <span className="mt-1 block text-[13px] text-[color:var(--muted)]">
                     Artist · {a.count} {a.count === 1 ? "song" : "songs"}
                   </span>
                 </Link>
@@ -308,8 +308,8 @@ export default function Page() {
                   onClick={() => toggleFollow(slug)}
                   className={`mt-3 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
                     following
-                      ? "bg-white text-[#0b1c30]"
-                      : "border border-[#2c4f73] text-white hover:border-[#7fb6d4]"
+                      ? "bg-white text-[color:var(--bg)]"
+                      : "border border-[color:var(--border-strong)] text-white hover:border-[color:var(--accent2)]"
                   }`}
                 >
                   {following ? "Following" : user ? "Follow" : "Log in to follow"}
@@ -340,7 +340,7 @@ export default function Page() {
               className="group w-[220px] shrink-0 text-left sm:w-[248px]"
             >
               <span
-                className="relative block aspect-[4/3] w-full overflow-hidden rounded-md border border-[#22405f]"
+                className="relative block aspect-[4/3] w-full overflow-hidden rounded-md border border-[color:var(--border)]"
                 style={{ background: p.gradient }}
               >
                 <span className="absolute left-5 right-5 top-5">
@@ -352,12 +352,12 @@ export default function Page() {
                   </span>
                 </span>
                 <span
-                  className="absolute bottom-4 right-4 grid h-10 w-10 place-items-center rounded-full bg-white text-[#0b1c30] opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute bottom-4 right-4 grid h-10 w-10 place-items-center rounded-full bg-white text-[color:var(--bg)] opacity-0 transition-opacity group-hover:opacity-100"
                 >
                   <Play className="ml-0.5 h-5 w-5 fill-current" />
                 </span>
               </span>
-              <span className="mt-3.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[#a8bed8]">
+              <span className="mt-3.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[color:var(--muted)]">
                 {PLAYLIST_DESC[p.mood]}
               </span>
             </button>
@@ -366,8 +366,8 @@ export default function Page() {
       </section>
 
       {/* ---------- Powered by ---------- */}
-      <section data-reveal className="mt-16 border-t border-[#22405f] pt-8">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[#7f97b5]">
+      <section data-reveal className="mt-16 border-t border-[color:var(--border)] pt-8">
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[color:var(--muted-2)]">
           Powered by
         </p>
         <div
@@ -402,27 +402,27 @@ export default function Page() {
         </div>
       </section>
 
-      <footer className="mt-14 border-t border-[#22405f] pb-10 pt-10">
+      <footer className="mt-14 border-t border-[color:var(--border)] pb-10 pt-10">
         <div className="flex flex-wrap items-start justify-between gap-8">
           <div className="max-w-xs">
             <p className="font-display text-3xl font-semibold text-white">Wavvy</p>
-            <p className="mt-2 text-sm leading-relaxed text-[#a8bed8]">
+            <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
               Music that moves with you — free streaming, mood collections and
               lyrics that light up as they are sung.
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-12 gap-y-6">
             {[
-              { h: "Listen", links: [["Trending", "/trending"], ["Artists", "/artists"], ["Lyrics", "/lyrics"]] },
+              { h: "Listen", links: [["Trending", "/trending"], ["Artists", "/artists"], ["For You", "/for-you"]] },
               { h: "Yours", links: [["Your Library", "/library"], ["Profile", "/profile"], ["Settings", "/settings"]] },
               { h: "Discover", links: [["Ask Wavvy AI", "/agent"], ["Home", "/"], ["Log in", "/login"]] },
             ].map((col) => (
               <div key={col.h}>
-                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7f97b5]">{col.h}</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[color:var(--muted-2)]">{col.h}</p>
                 <ul className="mt-3 space-y-2.5">
                   {col.links.map(([l, href]) => (
                     <li key={l}>
-                      <Link href={href} className="text-sm text-[#a8bed8] hover:text-white hover:underline">{l}</Link>
+                      <Link href={href} className="text-sm text-[color:var(--muted)] hover:text-white hover:underline">{l}</Link>
                     </li>
                   ))}
                 </ul>
@@ -430,7 +430,7 @@ export default function Page() {
             ))}
           </nav>
         </div>
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#22405f] pt-6 text-[13px] text-[#7f97b5]">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--border)] pt-6 text-[13px] text-[color:var(--muted-2)]">
           <p>Legal · Privacy · Cookies</p>
           <p>© {new Date().getFullYear()} Wavvy</p>
         </div>
