@@ -15,6 +15,7 @@ import { forYouPlaylist } from "@/lib/recommend";
 import AppShell from "@/components/AppShell";
 import { useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
+import { songPath } from "@/lib/seo";
 
 const PLAYLIST_DESC: Record<string, string> = {
   Chill: "Slow songs for late drives and quiet rooms.",
@@ -117,18 +118,14 @@ export default function Page() {
 
           {featured && (
             <div data-fade className="w-full max-w-[520px] lg:mt-14 lg:justify-self-end">
-              <button
-                onClick={() =>
-                  featuredCurrent ? toggle() : playTrack(tracks, tracks.indexOf(featured))
-                }
-                className="group block w-full border border-[color:var(--border)] bg-[var(--surface-2)] p-3 text-left"
-                aria-label={`${featuredCurrent && player.playing ? "Pause" : "Play"} ${featured.title} by ${featured.artist}`}
-              >
-                <Cover
-                  track={featured}
-                  className="aspect-video w-full rounded-none"
-                  letterClass="hidden"
-                />
+              <div className="group block w-full border border-[color:var(--border)] bg-[var(--surface-2)] p-3 text-left">
+                <Link prefetch={false} href={songPath(featured)} aria-label={`Open ${featured.title} by ${featured.artist}`} className="block">
+                  <Cover
+                    track={featured}
+                    className="aspect-video w-full rounded-none"
+                    letterClass="hidden"
+                  />
+                </Link>
                 <span className="flex items-start gap-4 px-1 pb-1 pt-4">
                   <span className="min-w-0 flex-1">
                     <span
@@ -137,15 +134,18 @@ export default function Page() {
                     >
                       Featured today
                     </span>
-                    <span className="font-display mt-1 block text-[24px] font-semibold leading-tight text-white">
+                    <Link prefetch={false} href={songPath(featured)} className="font-display mt-1 block text-[24px] font-semibold leading-tight text-white hover:underline">
                       {featured.title}
-                    </span>
+                    </Link>
                     <span className="mt-0.5 block truncate text-sm text-[color:var(--muted)]">
                       {featured.artist} · {featured.album}
                     </span>
                   </span>
-                  <span
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
+                  <button
+                    onClick={() => (featuredCurrent ? toggle() : playTrack(tracks, tracks.indexOf(featured)))}
+                    aria-label={`${featuredCurrent && player.playing ? "Pause" : "Play"} ${featured.title} by ${featured.artist}`}
+                    title={featuredCurrent && player.playing ? "Pause" : "Play"}
+                    className="btn-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
                     style={{ background: "var(--accent)" }}
                   >
                     {featuredCurrent && player.playing ? (
@@ -153,9 +153,9 @@ export default function Page() {
                     ) : (
                       <Play className="ml-0.5 h-5 w-5 fill-current" />
                     )}
-                  </span>
+                  </button>
                 </span>
-              </button>
+              </div>
             </div>
           )}
         </div>
@@ -178,19 +178,24 @@ export default function Page() {
                     : "border-[color:var(--border)] bg-[var(--surface)] hover:bg-[var(--surface)]"
                 }`}
               >
-                <button
-                  onClick={() => (isCurrent ? toggle() : playTrack(tracks, tracks.indexOf(t)))}
-                  aria-label={`${isCurrent && player.playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                >
+                <Link prefetch={false} href={songPath(t)} aria-label={`Open ${t.title} by ${t.artist}`} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <Cover track={t} className="aspect-video h-11 shrink-0 rounded-sm" letterClass="hidden" />
                   <span className="min-w-0 flex-1">
-                    <span className="block whitespace-normal break-words text-sm font-semibold leading-snug text-white">{t.title}</span>
+                    <span className="block whitespace-normal break-words text-sm font-semibold leading-snug text-white hover:underline">{t.title}</span>
                     <span className="block whitespace-normal break-words text-xs leading-snug text-[color:var(--muted)]">{t.artist}</span>
                   </span>
                   <span className="font-display shrink-0 text-lg text-[color:var(--muted-2)]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
+                </Link>
+                <button
+                  onClick={() => (isCurrent ? toggle() : playTrack(tracks, tracks.indexOf(t)))}
+                  aria-label={`${isCurrent && player.playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
+                  title={isCurrent && player.playing ? "Pause" : "Play"}
+                  className="btn-press grid h-9 w-9 shrink-0 place-items-center rounded-full text-white"
+                  style={{ background: "var(--accent)" }}
+                >
+                  {isCurrent && player.playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
                 </button>
                 <SongActions t={t} />
               </div>
@@ -213,21 +218,19 @@ export default function Page() {
               key={t.id}
               className="group w-[220px] shrink-0 border border-[color:var(--border)] bg-[var(--surface-2)] p-2.5 sm:w-[248px]"
             >
-              <button
-                onClick={() =>
-                  t.id === track.id && player.current ? toggle() : playTrack(tracks, tracks.indexOf(t))
-                }
-                aria-label={`Play ${t.title} by ${t.artist}`}
-                className="block w-full text-left"
-              >
               <span className="relative block">
-                <Cover
-                  track={t}
-                  className="aspect-video w-full rounded-none"
-                  letterClass="text-[15px]"
-                />
-                <span
-                  className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full text-white opacity-0 transition-opacity group-hover:opacity-100"
+                <Link prefetch={false} href={songPath(t)} aria-label={`Open ${t.title} by ${t.artist}`} className="block">
+                  <Cover
+                    track={t}
+                    className="aspect-video w-full rounded-none"
+                    letterClass="text-[15px]"
+                  />
+                </Link>
+                <button
+                  onClick={() => (t.id === track.id && player.current ? toggle() : playTrack(tracks, tracks.indexOf(t)))}
+                  aria-label={`${t.id === track.id && player.playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
+                  title={t.id === track.id && player.playing ? "Pause" : "Play"}
+                  className="btn-press absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full text-white shadow-lg"
                   style={{ background: "var(--accent)" }}
                 >
                   {t.id === track.id && player.playing ? (
@@ -235,13 +238,12 @@ export default function Page() {
                   ) : (
                     <Play className="ml-0.5 h-5 w-5 fill-current" />
                   )}
-                </span>
+                </button>
               </span>
-              <span className="mt-3 block whitespace-normal break-words px-1 text-[15px] font-semibold leading-snug text-white">{t.title}</span>
+              <Link prefetch={false} href={songPath(t)} className="mt-3 block whitespace-normal break-words px-1 text-[15px] font-semibold leading-snug text-white hover:underline">{t.title}</Link>
               <span className="mt-0.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[color:var(--muted)]">
                 {t.artist} · {t.album}
               </span>
-              </button>
               <div className="mt-1 flex justify-end px-1">
                 <SongActions t={t} />
               </div>

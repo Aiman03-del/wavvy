@@ -70,8 +70,10 @@ export default function LyricsPanel({ song }: { song?: Track } = {}) {
     >
       <div className="grid md:grid-cols-[300px_1fr]">
         <div className="p-5 sm:p-6">
-          <Cover track={track} className="aspect-square w-full max-w-[220px] rounded-md" letterClass="text-xl" />
-          <p className="mt-4 truncate text-lg font-bold text-white">{track.title}</p>
+          <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} aria-label={`Open ${track.title}`} className="block w-fit">
+            <Cover track={track} className="aspect-square w-full max-w-[220px] rounded-md" letterClass="text-xl" />
+          </Link>
+          <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} className="mt-4 block truncate text-lg font-bold text-white hover:underline">{track.title}</Link>
           <p className="truncate text-sm text-white/70">
             {track.artist} · {track.album}
           </p>

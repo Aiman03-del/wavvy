@@ -18,6 +18,7 @@ import { usePlayer } from "@/components/PlayerProvider";
 import { slugify } from "@/lib/artists";
 import { matchesSearch } from "@/lib/search";
 import type { Track } from "@/lib/tracks";
+import { songPath } from "@/lib/seo";
 
 const MOODS = ["All", "Chill", "Happy", "Sad", "Party", "Focus"];
 const PER_PAGE = 20;
@@ -43,14 +44,15 @@ function FeaturedCard({ t, rank, list, big = false }: { t: Track; rank: number; 
         isCurrent ? "border-[color:var(--accent)]" : "border-[color:var(--border)]"
       } ${big ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : ""}`}
     >
-      <button
-        onClick={() => (isCurrent ? toggle() : playTrack(list, list.indexOf(t)))}
-        aria-label={`${playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
-        className="relative block text-left"
-      >
-        <Cover track={t} className={`w-full ${big ? "aspect-video lg:aspect-[4/3]" : "aspect-video"}`} letterClass="hidden" />
-        <span
-          className={`absolute bottom-3 right-3 grid place-items-center rounded-full text-white shadow-lg transition-transform group-hover:scale-105 ${
+      <div className="relative">
+        <Link prefetch={false} href={songPath(t)} aria-label={`Open ${t.title} by ${t.artist}`} className="block">
+          <Cover track={t} className={`w-full ${big ? "aspect-video lg:aspect-[4/3]" : "aspect-video"}`} letterClass="hidden" />
+        </Link>
+        <button
+          onClick={() => (isCurrent ? toggle() : playTrack(list, list.indexOf(t)))}
+          aria-label={`${playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
+          title={playing ? "Pause" : "Play"}
+          className={`btn-press absolute bottom-3 right-3 grid place-items-center rounded-full text-white shadow-lg transition-transform group-hover:scale-105 ${
             big ? "h-14 w-14" : "h-11 w-11"
           }`}
           style={{ background: "var(--accent)" }}
@@ -60,13 +62,13 @@ function FeaturedCard({ t, rank, list, big = false }: { t: Track; rank: number; 
           ) : (
             <Play className={`${big ? "ml-1 h-6 w-6" : "ml-0.5 h-5 w-5"} fill-current`} />
           )}
-        </span>
+        </button>
         {playing && (
           <span className="absolute left-3 top-3 rounded-sm bg-black/55 px-2 py-1">
             <EqBars className="h-3.5" />
           </span>
         )}
-      </button>
+      </div>
       <div className="flex flex-1 items-start gap-3 p-4">
         <span
           aria-hidden
@@ -80,7 +82,7 @@ function FeaturedCard({ t, rank, list, big = false }: { t: Track; rank: number; 
             No. {rank} this week{t.mood ? ` · ${t.mood}` : ""}
           </p>
           <h3 className={`mt-1 break-words font-display font-semibold leading-snug text-white ${big ? "text-2xl sm:text-3xl" : "text-xl"}`}>
-            {t.title}
+            <Link prefetch={false} href={songPath(t)} className="hover:underline">{t.title}</Link>
           </h3>
           <Link href={`/artist/${slugify(t.artist)}`} className="mt-0.5 block break-words text-sm text-[color:var(--muted)] hover:text-white hover:underline">
             {t.artist}

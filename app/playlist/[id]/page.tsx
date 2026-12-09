@@ -22,6 +22,7 @@ import {
   type ArtistSong,
 } from "@/lib/artists";
 import Cover, { EqBars } from "@/components/Cover";
+import { songPath } from "@/lib/seo";
 import { SongActions } from "@/components/TrackRow";
 import Logo from "@/components/Logo";
 import { usePlayer } from "@/components/PlayerProvider";
@@ -136,7 +137,7 @@ export default function PlaylistPage() {
       <div className="min-h-screen bg-transparent px-6 py-16">
         <Logo />
         <h1 className="mt-10 text-3xl font-bold text-white">Playlist not found</h1>
-        <p className="mt-2 text-sm text-[#a8bed8]">
+        <p className="mt-2 text-sm text-[color:var(--muted)]">
           This playlist may have been deleted, or the link is wrong.
         </p>
         <Link href="/" className="mt-6 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black">
@@ -156,8 +157,8 @@ export default function PlaylistPage() {
     <AppShell>
     <div className="-mx-4 sm:-mx-6 lg:-mx-8">
       {/* banner */}
-      <header className="relative overflow-hidden border-b border-[#22405f]">
-        <div className="absolute inset-0 bg-[#0e2438]" />
+      <header className="relative overflow-hidden border-b border-[color:var(--border)]">
+        <div className="absolute inset-0 bg-[var(--surface-2)]" />
                 <div className="relative px-4 pb-8 pt-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <Link href="/" aria-label="Back to Wavvy" className="grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white">
@@ -166,7 +167,7 @@ export default function PlaylistPage() {
             <Logo markClass="h-8 w-12" textClass="text-[17px]" />
           </div>
           <div className="mt-14 flex flex-wrap items-end gap-5 sm:mt-20">
-            <span className="relative grid aspect-video w-52 shrink-0 place-items-center overflow-hidden rounded-md border border-[#22405f] bg-[#0b1c30] sm:w-64">
+            <span className="relative grid aspect-video w-52 shrink-0 place-items-center overflow-hidden rounded-md border border-[color:var(--border)] bg-[var(--bg)] sm:w-64">
               {artist.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={smallThumb(artist.cover)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
@@ -205,7 +206,7 @@ export default function PlaylistPage() {
               const shuffled = [...sorted].sort(() => Math.random() - 0.5);
               if (shuffled.length) playAt(shuffled, 0);
             }}
-            className="flex items-center gap-2 rounded-full border border-[#2c4f73] px-4 py-2 text-sm font-semibold text-white hover:border-[#7fb6d4]"
+            className="flex items-center gap-2 rounded-full border border-[color:var(--border-strong)] px-4 py-2 text-sm font-semibold text-white hover:border-[color:var(--accent2)]"
           >
             <Shuffle className="h-4 w-4" /> Shuffle play
           </button>
@@ -224,7 +225,7 @@ export default function PlaylistPage() {
                     showNotice(`Playlist renamed to "${data.playlist.name}"`);
                   } catch { showError("Could not rename the playlist. Check your connection."); }
                 }}
-                className="flex items-center gap-2 rounded-full border border-[#2c4f73] px-4 py-2 text-sm font-semibold text-white hover:border-[#7fb6d4]"
+                className="flex items-center gap-2 rounded-full border border-[color:var(--border-strong)] px-4 py-2 text-sm font-semibold text-white hover:border-[color:var(--accent2)]"
               >
                 Rename
               </button>
@@ -246,12 +247,12 @@ export default function PlaylistPage() {
               </button>
             </>
           )}
-          <label className="ml-auto flex items-center gap-2 text-sm text-[#a8bed8]">
+          <label className="ml-auto flex items-center gap-2 text-sm text-[color:var(--muted)]">
             Sort
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="rounded-full border border-transparent bg-[#122f52] px-3.5 py-2 text-sm font-medium text-white focus:border-[#7fb6d4] focus:outline-none"
+              className="rounded-full border border-transparent bg-[var(--surface-hover)] px-3.5 py-2 text-sm font-medium text-white focus:border-[color:var(--accent2)] focus:outline-none"
             >
               <option value="latest">Latest first</option>
               <option value="oldest">Oldest first</option>
@@ -263,7 +264,7 @@ export default function PlaylistPage() {
 
         <h2 className="text-[22px] font-bold tracking-tight text-white">Songs</h2>
         {sorted.length === 0 && (
-          <p className="mt-3 text-sm text-[#a8bed8]">
+          <p className="mt-3 text-sm text-[color:var(--muted)]">
             No songs yet. Find a song on the home page and use its menu to add it here.
           </p>
         )}
@@ -273,32 +274,42 @@ export default function PlaylistPage() {
             return (
               <div
                 key={song.id}
-                className={`group grid grid-cols-[20px_minmax(0,1fr)_auto_auto_32px] items-center gap-3 rounded-md px-3 py-2 sm:px-4 ${
-                  isCurrent ? "bg-[#10263f]" : "hover:bg-[#10263f]"
+                className={`group grid grid-cols-[20px_minmax(0,1fr)_36px_auto_auto_32px] items-center gap-3 rounded-md px-3 py-2 sm:px-4 ${
+                  isCurrent ? "bg-[var(--surface)]" : "hover:bg-[var(--surface)]"
                 }`}
               >
-                <span className="flex justify-center text-sm text-[#a8bed8]">
+                <span className="flex justify-center text-sm text-[color:var(--muted)]">
                   {isCurrent && playing ? <EqBars className="h-3.5" /> : i + 1}
                 </span>
-                <button
-                  onClick={() => (isCurrent ? toggle() : playAt(sorted, i))}
-                  className="flex min-w-0 items-center gap-3 text-left"
-                >
-                  <Cover track={song} className="h-10 w-10" letterClass="hidden" />
+                <div className="flex min-w-0 items-center gap-3">
+                  <Link prefetch={false} href={songPath(song)} aria-label={`Open ${song.title}`} className="shrink-0">
+                    <Cover track={song} className="h-10 w-10" letterClass="hidden" />
+                  </Link>
                   <span className="min-w-0">
-                    <span
-                      className="block whitespace-normal break-words text-[15px] font-medium leading-snug"
+                    <Link
+                      prefetch={false}
+                      href={songPath(song)}
+                      className="block whitespace-normal break-words text-[15px] font-medium leading-snug hover:underline"
                       style={{ color: isCurrent ? "var(--accent2)" : "#fff" }}
                     >
                       {song.title}
-                    </span>
-                    <span className="block truncate text-[13px] text-[#a8bed8]">
+                    </Link>
+                    <span className="block truncate text-[13px] text-[color:var(--muted)]">
                       {song.mood}
                       {song.uploaded ? " · Uploaded" : ""}
                     </span>
                   </span>
+                </div>
+                <button
+                  onClick={() => (isCurrent ? toggle() : playAt(sorted, i))}
+                  aria-label={`${isCurrent && playing ? "Pause" : "Play"} ${song.title}`}
+                  title={isCurrent && playing ? "Pause" : "Play"}
+                  className="btn-press grid h-9 w-9 shrink-0 place-items-center justify-self-center rounded-full text-white"
+                  style={{ background: "var(--accent)" }}
+                >
+                  {isCurrent && playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
                 </button>
-                <span className="text-sm tabular-nums text-[#a8bed8]">
+                <span className="text-sm tabular-nums text-[color:var(--muted)]">
                   {song.durationSec ? fmt(song.durationSec) : ""}
                 </span>
                 <SongActions t={song} />
@@ -322,7 +333,7 @@ export default function PlaylistPage() {
                       } catch { showError("Could not remove the song. Check your connection."); }
                     }}
                     aria-label={`Remove ${song.title} from playlist`}
-                    className="justify-self-center p-1 text-[#a8bed8] hover:text-white"
+                    className="justify-self-center p-1 text-[color:var(--muted)] hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </button>

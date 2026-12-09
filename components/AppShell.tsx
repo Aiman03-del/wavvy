@@ -204,20 +204,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           ))}
           {songHits.map((t, i) => (
-            <button
-              key={t.id}
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => { setSearchFocus(false); playTrack(songHits, i); }}
-              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--surface-hover)]"
-            >
-              <Cover track={t} className="aspect-video h-9 shrink-0 rounded-sm" letterClass="hidden" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-white">{t.title}</span>
-                <span className="block truncate text-xs text-[color:var(--muted)]">{t.artist}</span>
-              </span>
-              <Play className="h-4 w-4 shrink-0 text-[color:var(--muted)]" />
-            </button>
+            <div key={t.id} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[var(--surface-hover)]">
+              <Link
+                prefetch={false}
+                href={songPath(t)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setSearchFocus(false)}
+                aria-label={`Open ${t.title} by ${t.artist}`}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+              >
+                <Cover track={t} className="aspect-video h-9 shrink-0 rounded-sm" letterClass="hidden" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-white">{t.title}</span>
+                  <span className="block truncate text-xs text-[color:var(--muted)]">{t.artist}</span>
+                </span>
+              </Link>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { setSearchFocus(false); playTrack(songHits, i); }}
+                aria-label={`Play ${t.title} by ${t.artist}`}
+                title="Play"
+                className="btn-press grid h-8 w-8 shrink-0 place-items-center rounded-full text-white"
+                style={{ background: "var(--accent)" }}
+              >
+                <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+              </button>
+            </div>
           ))}
           {!songHits.length && !artistHits.length && (
             <button
@@ -388,9 +401,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="fixed bottom-5 left-1/2 z-40 hidden w-[min(1120px,calc(100%-2.5rem))] -translate-x-1/2 lg:block">
         <div className="grid grid-cols-[1fr_1.35fr_1fr] items-center gap-4 rounded-full border border-[color:var(--border)] bg-[var(--surface-2)] px-7 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Cover track={track} className="aspect-video h-11 rounded-sm" letterClass="hidden" />
+            <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} aria-label={`Open ${track.title}`} title="Open song" className="shrink-0">
+              <Cover track={track} className="aspect-video h-11 rounded-sm" letterClass="hidden" />
+            </Link>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{track.title}</p>
+              <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} className="block truncate text-sm font-semibold text-white hover:underline">{track.title}</Link>
               <p className="truncate text-xs text-[color:var(--muted)]">{track.artist}</p>
             </div>
             <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1.5">
@@ -483,7 +498,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 rounded-full border border-[color:var(--border)] bg-[var(--surface-2)] px-3 pb-2.5 pt-2 lg:hidden">
         <div className="px-6">{seekBar("block w-full")}</div>
         <div className="mt-1.5 flex items-center gap-2.5">
-          <Cover track={track} className="aspect-video h-11 rounded-md" letterClass="hidden" />
+          <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} aria-label={`Open ${track.title}`} title="Open song" className="shrink-0">
+            <Cover track={track} className="aspect-video h-11 rounded-md" letterClass="hidden" />
+          </Link>
           <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} className="min-w-0 flex-1 text-left">
             <span className="block text-sm font-semibold leading-snug text-white [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">{track.title}</span>
             <span className="block truncate text-xs text-[color:var(--muted)]">{track.artist}</span>
