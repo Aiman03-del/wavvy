@@ -1,9 +1,10 @@
 import type { Track } from "@/lib/tracks";
+import { songPath } from "@/lib/seo";
 
 /** Deep link that opens Wavvy with this song loaded in the player. */
-export function songShareUrl(track: Pick<Track, "id">): string {
+export function songShareUrl(track: Pick<Track, "id" | "title">): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "https://wavvyplay.vercel.app";
-  return `${origin}/?song=${encodeURIComponent(String(track.id))}`;
+  return `${origin}${songPath(track)}`;
 }
 
 export type ShareResult = "shared" | "copied" | "cancelled" | "failed";

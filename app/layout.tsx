@@ -40,12 +40,14 @@ export const metadata: Metadata = {
     images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Wavvy" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Wavvy — Music that moves with you",
     description:
       "Stream trending tracks, mood playlists and synced lyrics. Free music streaming, no ads, ever.",
     images: ["/icon-512.png"],
   },
+  keywords: ["Wavvy", "music streaming", "Bangla songs", "trending songs", "playlists", "lyrics"],
+  robots: { index: true, follow: true },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Wavvy" },
   icons: {
@@ -71,6 +73,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="blue" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "Wavvy",
+              url: "https://wavvyplay.vercel.app",
+              description: "Stream trending tracks, mood playlists and synced lyrics. Free music streaming, no ads, ever.",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: "https://wavvyplay.vercel.app/trending?q={search_term_string}",
+                "query-input": "required name=search_term_string",
+              },
+            }),
+          }}
+        />
       </head>
       <body className={`${inter.variable} ${fraunces.variable} antialiased`}>
         <LoadingScreen />
