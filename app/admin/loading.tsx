@@ -1,5 +1,5 @@
-import LoadingSpinner from '@/components/ui/LoadingSpinner'
-
-export default function Loading() {
-  return <LoadingSpinner fullScreen />
+import { PageLoading } from "@/components/LoadingScreen";
+/** Admin route transition: animated Wavvy logo, no skeleton/text. */
+export default function AdminLoading() {
+  return <PageLoading />;
 }

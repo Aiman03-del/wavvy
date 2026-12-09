@@ -1,5 +1,10 @@
-import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { LoadingLogo } from "@/components/LoadingScreen";
 
+/** Route-transition loading UI: animated Wavvy wave logo, theme accent. */
 export default function Loading() {
-  return <LoadingSpinner fullScreen />
+  return (
+    <div className="grid min-h-screen place-items-center bg-[#06162b]">
+      <LoadingLogo />
+    </div>
+  );
 }

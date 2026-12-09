@@ -1,5 +1,10 @@
-import { redirect } from 'next/navigation'
+import { Suspense } from "react";
+import AuthForm from "@/components/AuthForm";
 
-export default function LoginAliasPage() {
-  redirect('/auth/login')
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <AuthForm mode="login" />
+    </Suspense>
+  );
 }

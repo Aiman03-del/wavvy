@@ -1,532 +1,407 @@
-'use client'
+"use client";
 
-import { useEffect, useRef } from 'react'
-import Link from 'next/link'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { Bell, Heart, ListMusic, Music2, Play, Search, Target } from 'lucide-react'
-import WavvyLogo from '@/components/ui/WavvyLogo'
+/** Home: editorial hero with featured track, pill quick-picks,
+ *  plain bordered cards and solid mood collections. */
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, BadgeCheck, Pause, Play, Sparkles } from "lucide-react";
+import { playlists } from "@/lib/tracks";
+import { slugify } from "@/lib/artists";
+import Cover from "@/components/Cover";
+import ArtistPhoto from "@/components/ArtistPhoto";
+import { SongActions } from "@/components/TrackRow";
+import AppShell from "@/components/AppShell";
+import { useLibrary } from "@/components/Library";
+import { usePlayer } from "@/components/PlayerProvider";
 
-gsap.registerPlugin(ScrollTrigger)
+const PLAYLIST_DESC: Record<string, string> = {
+  Chill: "Slow songs for late drives and quiet rooms.",
+  Happy: "Bright tracks to start the day right.",
+  Sad: "For rainy evenings and unsent letters.",
+  Party: "High-energy picks that keep the floor moving.",
+  Focus: "Steady, wordless-leaning music for deep work.",
+};
 
-const features = [
-  {
-    icon: Music2,
-    title: 'Unlimited Streaming',
-    desc: 'Listen to thousands of songs without any limits or ads.',
-  },
-  {
-    icon: Target,
-    title: 'Mood-Based Playlists',
-    desc: 'Happy, Sad, Chill, Party, Focus — music for every moment.',
-  },
-  {
-    icon: ListMusic,
-    title: 'Custom Playlists',
-    desc: 'Create and manage your own playlists with ease.',
-  },
-  {
-    icon: Bell,
-    title: 'Song Requests',
-    desc: "Can't find your song? Request it and get notified when it's added.",
-  },
-  {
-    icon: Heart,
-    title: 'Like & Save',
-    desc: 'Save your favorite tracks and access them anytime.',
-  },
-  {
-    icon: Search,
-    title: 'Smart Search',
-    desc: 'Search by song, artist, genre, or mood instantly.',
-  },
-]
+function SectionHead({ title, href, kicker }: { title: string; href?: string; kicker: string }) {
+  return (
+    <div className="flex items-end justify-between gap-4">
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-[0.28em]" style={{ color: "var(--accent2)" }}>
+          {kicker}
+        </p>
+        <h2 className="font-display mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          {title}
+        </h2>
+      </div>
+      {href && (
+        <Link
+          href={href}
+          className="flex shrink-0 items-center gap-1 rounded-full border border-[#22405f] px-3.5 py-1.5 text-[13px] font-semibold text-[#a8bed8] hover:border-[#7fb6d4] hover:text-white"
+        >
+          Show all <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
-const notes = ['♪', '♫', '♩', '♬', '♭', '♮']
-const noteFontSizes = ['1.75rem', '2rem', '1.5rem', '2.25rem', '1.625rem', '2.125rem']
-
-export default function LandingPage() {
-  const heroRef = useRef<HTMLDivElement>(null)
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const subtitleRef = useRef<HTMLParagraphElement>(null)
-  const ctaRef = useRef<HTMLDivElement>(null)
-  const notesRef = useRef<HTMLDivElement>(null)
-  const featuresRef = useRef<HTMLDivElement>(null)
-
+export default function Page() {
+  const router = useRouter();
+  const player = usePlayer();
+  const { tracks, track, playTrack, toggle, artists, follows, toggleFollow, user } = useLibrary();
+  const [greeting, setGreeting] = useState("Good evening");
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Floating music notes
-      const noteEls = notesRef.current?.querySelectorAll('.music-note')
-      noteEls?.forEach((note, i) => {
-        gsap.set(note, {
-          x: Math.random() * window.innerWidth,
-          y: Math.random() * window.innerHeight,
-          opacity: 0,
-        })
-        gsap.to(note, {
-          y: `-=${100 + Math.random() * 200}`,
-          x: `+=${(Math.random() - 0.5) * 100}`,
-          opacity: Math.random() * 0.4 + 0.1,
-          duration: 3 + Math.random() * 4,
-          delay: i * 0.3,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-        })
-      })
+    const h = new Date().getHours();
+    setGreeting(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
+  }, []);
 
-      // Hero text staggered reveal
-      gsap.fromTo(
-        titleRef.current,
-        { y: 60, opacity: 0 },
-        { y: 0, opacity: 1, duration: 1, ease: 'power3.out', delay: 0.2 }
-      )
-      gsap.fromTo(
-        subtitleRef.current,
-        { y: 40, opacity: 0 },
-        { y: 0, opacity: 1, duration: 1, ease: 'power3.out', delay: 0.5 }
-      )
-      gsap.fromTo(
-        ctaRef.current,
-        { y: 30, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', delay: 0.8 }
-      )
-
-      // Feature cards ScrollTrigger
-      gsap.fromTo(
-        '.feature-card',
-        { y: 50, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: featuresRef.current,
-            start: 'top 80%',
-          },
-        }
-      )
-    })
-
-    return () => ctx.revert()
-  }, [])
+  const featured = tracks[0];
+  const featuredCurrent = featured && featured.id === track.id && Boolean(player.current);
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        background: '#0A0A0F',
-        color: '#F1F5F9',
-        fontFamily: "'DM Sans', sans-serif",
-        overflowX: 'hidden',
-      }}
-    >
-      {/* Google Font */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #0A0A0F; }
-        .nav-link:hover { color: #60A5FA; }
-        .cta-primary:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(59,130,246,0.5); }
-        .cta-secondary:hover { background: rgba(255,255,255,0.08); }
-        .feature-card:hover { border-color: rgba(59,130,246,0.4); transform: translateY(-4px); }
-        .cta-primary, .cta-secondary, .feature-card { transition: all 0.3s ease; }
-      `}</style>
-
-      {/* Navbar */}
-      <nav className="wavvy-landing-nav">
-        <WavvyLogo href="/" size={40} showLabel={false} />
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <Link
-            href="/login"
-            className="nav-link"
-            style={{
-              color: '#94A3B8',
-              textDecoration: 'none',
-              fontSize: '0.9rem',
-              fontWeight: 500,
-            }}
-          >
-            Login
-          </Link>
-          <Link
-            href="/register"
-            className="cta-primary"
-            style={{
-              background: '#3B82F6',
-              color: '#fff',
-              padding: '0.5rem 1.2rem',
-              borderRadius: '999px',
-              textDecoration: 'none',
-              fontSize: '0.9rem',
-              fontWeight: 500,
-            }}
-          >
-            Get Started
-          </Link>
-        </div>
-      </nav>
-
-      {/* Floating Music Notes */}
-      <div
-        ref={notesRef}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          pointerEvents: 'none',
-          zIndex: 1,
-          overflow: 'hidden',
-        }}
-      >
-        {notes.map((note, i) => (
-          <span
-            key={i}
-            className="music-note"
-            style={{
-              position: 'absolute',
-              fontSize: noteFontSizes[i % noteFontSizes.length],
-              color: '#3B82F6',
-              userSelect: 'none',
-            }}
-          >
-            {note}
-          </span>
-        ))}
-      </div>
-
-      {/* Hero Section */}
-      <section
-        ref={heroRef}
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          padding: '6rem 1.5rem 4rem',
-          position: 'relative',
-          zIndex: 2,
-        }}
-      >
-        {/* Glow blob */}
-        <div
-          style={{
-            position: 'absolute',
-            width: '600px',
-            height: '600px',
-            borderRadius: '50%',
-            background:
-              'radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%)',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            pointerEvents: 'none',
-          }}
-        />
-
-        <div
-          style={{
-            display: 'inline-block',
-            background: 'rgba(59,130,246,0.1)',
-            border: '1px solid rgba(59,130,246,0.3)',
-            borderRadius: '999px',
-            padding: '0.3rem 1rem',
-            fontSize: '0.8rem',
-            color: '#60A5FA',
-            marginBottom: '1.5rem',
-            fontWeight: 500,
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Music2 size={14} /> Free Music Streaming — No Ads, Ever
-          </span>
-        </div>
-
-        <h1
-          ref={titleRef}
-          style={{
-            fontFamily: "'Syne', sans-serif",
-            fontSize: 'clamp(3rem, 8vw, 6rem)',
-            fontWeight: 800,
-            lineHeight: 1.05,
-            letterSpacing: '-2px',
-            marginBottom: '1.5rem',
-            opacity: 0,
-          }}
-        >
-          Music that moves
-          <br />
-          <span style={{ color: '#3B82F6' }}>with you.</span>
-        </h1>
-
-        <p
-          ref={subtitleRef}
-          style={{
-            fontSize: 'clamp(1rem, 2vw, 1.25rem)',
-            color: '#94A3B8',
-            maxWidth: '520px',
-            lineHeight: 1.7,
-            marginBottom: '2.5rem',
-            opacity: 0,
-          }}
-        >
-          Stream thousands of songs for free. Create playlists, discover music
-          by mood, and request your favorite tracks — all in one place.
-        </p>
-
-        <div
-          ref={ctaRef}
-          style={{
-            display: 'flex',
-            gap: '1rem',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            opacity: 0,
-          }}
-        >
-          <Link
-            href="/register"
-            className="cta-primary"
-            style={{
-              background: '#3B82F6',
-              color: '#fff',
-              padding: '0.85rem 2rem',
-              borderRadius: '999px',
-              textDecoration: 'none',
-              fontSize: '1rem',
-              fontWeight: 600,
-            }}
-          >
-            Start Listening Free →
-          </Link>
-          <Link
-            href="/login"
-            className="cta-secondary"
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              color: '#F1F5F9',
-              padding: '0.85rem 2rem',
-              borderRadius: '999px',
-              textDecoration: 'none',
-              fontSize: '1rem',
-              fontWeight: 500,
-            }}
-          >
-            Login
-          </Link>
-        </div>
-
-        {/* Mock Player Preview */}
-        <div
-          style={{
-            marginTop: '4rem',
-            background: 'rgba(22,22,31,0.9)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '1.5rem',
-            padding: '1.2rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '1rem',
-            maxWidth: '400px',
-            width: '100%',
-            backdropFilter: 'blur(12px)',
-          }}
-        >
-          <div
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '0.75rem',
-              background: 'linear-gradient(135deg, #3B82F6, #8B5CF6)',
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#fff',
-            }}
-          >
-              <Music2 size={24} />
-          </div>
-          <div style={{ flex: 1, textAlign: 'left' }}>
-            <p style={{ fontWeight: 600, fontSize: '0.95rem' }}>
-              Your favorite song
-            </p>
-            <p style={{ color: '#94A3B8', fontSize: '0.8rem' }}>
-              Your favorite artist
-            </p>
-            <div
-              style={{
-                height: '3px',
-                background: 'rgba(255,255,255,0.1)',
-                borderRadius: '999px',
-                marginTop: '0.5rem',
-              }}
+    <AppShell>
+      {/* ---------- Editorial hero ---------- */}
+      <section className="pt-8 sm:pt-12">
+        <div className="grid items-start gap-10 border-b border-[#22405f] pb-12 lg:grid-cols-[1.15fr_0.85fr]">
+          <div data-fade className="min-w-0">
+            <p
+              className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#a8bed8]"
             >
-              <div
-                style={{
-                  width: '60%',
-                  height: '100%',
-                  background: '#3B82F6',
-                  borderRadius: '999px',
-                }}
-              />
+              <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent2)" }} />
+              {greeting} — welcome to Wavvy
+            </p>
+            <h1 className="font-display mt-6 text-[44px] font-semibold leading-[1.02] tracking-tight text-white sm:text-[64px] lg:text-[72px]">
+              Ride the
+              <span className="block italic" style={{ color: "var(--accent2)" }}>
+                wave of sound.
+              </span>
+            </h1>
+            <p className="mt-6 max-w-md text-[15px] leading-relaxed text-[#a8bed8] sm:text-base">
+              Trending tracks, mood collections and lyrics that light up as they
+              are sung. Free, no ads — just press play and drift.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {featured && (
+                <button
+                  onClick={() =>
+                    featuredCurrent ? toggle() : playTrack(tracks, tracks.indexOf(featured))
+                  }
+                  className="btn-press flex items-center gap-2.5 rounded-md py-3 pl-4 pr-6 text-[15px] font-bold text-white"
+                  style={{ background: "var(--accent)" }}
+                >
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white/20">
+                    {featuredCurrent && player.playing ? (
+                      <Pause className="h-4 w-4 fill-current" />
+                    ) : (
+                      <Play className="ml-0.5 h-4 w-4 fill-current" />
+                    )}
+                  </span>
+                  {featuredCurrent && player.playing ? "Pause the featured track" : "Play the featured track"}
+                </button>
+              )}
+              <Link
+                href="/trending"
+                className="btn-press flex items-center gap-2 rounded-md border border-[#2c4f73] px-6 py-3.5 text-[15px] font-semibold text-white hover:border-[#7fb6d4]"
+              >
+                Explore trending <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
+            <p className="mt-8 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#7f97b5]">
+              {tracks.length} tracks · mood collections · synced lyrics
+            </p>
           </div>
-          <div style={{ fontSize: '1.5rem', cursor: 'pointer', color: '#F1F5F9' }}>
-            <Play size={20} fill="currentColor" />
-          </div>
+
+          {featured && (
+            <div data-fade className="w-full max-w-[520px] lg:mt-14 lg:justify-self-end">
+              <button
+                onClick={() =>
+                  featuredCurrent ? toggle() : playTrack(tracks, tracks.indexOf(featured))
+                }
+                className="group block w-full border border-[#22405f] bg-[#0e2438] p-3 text-left"
+                aria-label={`${featuredCurrent && player.playing ? "Pause" : "Play"} ${featured.title} by ${featured.artist}`}
+              >
+                <Cover
+                  track={featured}
+                  className="aspect-video w-full rounded-none"
+                  letterClass="hidden"
+                />
+                <span className="flex items-start gap-4 px-1 pb-1 pt-4">
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="text-[11px] font-bold uppercase tracking-[0.28em]"
+                      style={{ color: "var(--accent2)" }}
+                    >
+                      Featured today
+                    </span>
+                    <span className="font-display mt-1 block text-[24px] font-semibold leading-tight text-white">
+                      {featured.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-sm text-[#a8bed8]">
+                      {featured.artist} · {featured.album}
+                    </span>
+                  </span>
+                  <span
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
+                    style={{ background: "var(--accent)" }}
+                  >
+                    {featuredCurrent && player.playing ? (
+                      <Pause className="h-5 w-5 fill-current" />
+                    ) : (
+                      <Play className="ml-0.5 h-5 w-5 fill-current" />
+                    )}
+                  </span>
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Features Section */}
-      <section
-        ref={featuresRef}
-        style={{
-          padding: '6rem 1.5rem',
-          maxWidth: '1100px',
-          margin: '0 auto',
-          position: 'relative',
-          zIndex: 2,
-        }}
-      >
-        <h2
-          style={{
-            fontFamily: "'Syne', sans-serif",
-            fontSize: 'clamp(2rem, 5vw, 3rem)',
-            fontWeight: 800,
-            textAlign: 'center',
-            marginBottom: '0.75rem',
-            letterSpacing: '-1px',
-          }}
-        >
-          Everything you need
-        </h2>
-        <p
-          style={{
-            color: '#94A3B8',
-            textAlign: 'center',
-            marginBottom: '3rem',
-            fontSize: '1rem',
-          }}
-        >
-          This platform is packed with features to make your music experience perfect.
-        </p>
-
-        <div
-          className="wavvy-feature-grid"
-        >
-          {features.map((f, i) => (
-            <div
-              key={i}
-              className="feature-card"
-              style={{
-                background: '#16161F',
-                border: '1px solid rgba(255,255,255,0.07)',
-                borderRadius: '1.25rem',
-                padding: '1.5rem',
-                cursor: 'default',
-              }}
-            >
-              <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>
-                {(() => {
-                  const FeatureIcon = f.icon
-                  return <FeatureIcon size={32} strokeWidth={1.8} />
-                })()}
-              </div>
-              <h3
-                style={{
-                  fontWeight: 600,
-                  marginBottom: '0.5rem',
-                  fontSize: '1.05rem',
-                }}
+      {/* ---------- Quick picks as pills ---------- */}
+      <section className="pt-4">
+        <div data-reveal>
+          <SectionHead kicker="Jump straight in" title="On the crest" href="/trending" />
+        </div>
+        <div data-reveal className="mt-6 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          {tracks.slice(0, 6).map((t, i) => {
+            const isCurrent = t.id === track.id && Boolean(player.current);
+            return (
+              <div
+                key={t.id}
+                className={`group flex min-w-0 items-center gap-2 rounded-md border py-2 pl-2 pr-2 transition-colors ${
+                  isCurrent
+                    ? "border-[var(--accent)]/60 bg-[#10263f]"
+                    : "border-[#22405f] bg-[#10263f] hover:bg-[#10263f]"
+                }`}
               >
-                {f.title}
-              </h3>
-              <p style={{ color: '#94A3B8', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                {f.desc}
-              </p>
+                <button
+                  onClick={() => (isCurrent ? toggle() : playTrack(tracks, tracks.indexOf(t)))}
+                  aria-label={`${isCurrent && player.playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <Cover track={t} className="aspect-video h-11 shrink-0 rounded-sm" letterClass="hidden" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block whitespace-normal break-words text-sm font-semibold leading-snug text-white">{t.title}</span>
+                    <span className="block whitespace-normal break-words text-xs leading-snug text-[#a8bed8]">{t.artist}</span>
+                  </span>
+                  <span className="font-display shrink-0 text-lg text-[#7f97b5]">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </button>
+                <SongActions t={t} />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ---------- Arch cards ---------- */}
+      <section className="pt-14">
+        <div data-reveal>
+          <SectionHead kicker="Fresh off the tide" title="Recently played" href="/trending" />
+        </div>
+        <div
+          data-reveal
+          className="no-scrollbar -mx-4 mt-6 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+        >
+          {tracks.map((t) => (
+            <div
+              key={t.id}
+              className="group w-[220px] shrink-0 border border-[#22405f] bg-[#0e2438] p-2.5 sm:w-[248px]"
+            >
+              <button
+                onClick={() =>
+                  t.id === track.id && player.current ? toggle() : playTrack(tracks, tracks.indexOf(t))
+                }
+                aria-label={`Play ${t.title} by ${t.artist}`}
+                className="block w-full text-left"
+              >
+              <span className="relative block">
+                <Cover
+                  track={t}
+                  className="aspect-video w-full rounded-none"
+                  letterClass="text-[15px]"
+                />
+                <span
+                  className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full text-white opacity-0 transition-opacity group-hover:opacity-100"
+                  style={{ background: "var(--accent)" }}
+                >
+                  {t.id === track.id && player.playing ? (
+                    <Pause className="h-5 w-5 fill-current" />
+                  ) : (
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                  )}
+                </span>
+              </span>
+              <span className="mt-3 block whitespace-normal break-words px-1 text-[15px] font-semibold leading-snug text-white">{t.title}</span>
+              <span className="mt-0.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[#a8bed8]">
+                {t.artist} · {t.album}
+              </span>
+              </button>
+              <div className="mt-1 flex justify-end px-1">
+                <SongActions t={t} />
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section
-        style={{
-          padding: '6rem 1.5rem',
-          textAlign: 'center',
-          position: 'relative',
-          zIndex: 2,
-        }}
-      >
-        <div
-          style={{
-            background: 'rgba(59,130,246,0.08)',
-            border: '1px solid rgba(59,130,246,0.2)',
-            borderRadius: '2rem',
-            padding: '4rem 2rem',
-            maxWidth: '700px',
-            margin: '0 auto',
-          }}
-        >
-          <h2
-            style={{
-              fontFamily: "'Syne', sans-serif",
-              fontSize: 'clamp(2rem, 5vw, 3rem)',
-              fontWeight: 800,
-              marginBottom: '1rem',
-              letterSpacing: '-1px',
-            }}
-          >
-            Ready to listen?
-          </h2>
-          <p
-            style={{
-              color: '#94A3B8',
-              marginBottom: '2rem',
-              fontSize: '1rem',
-            }}
-          >
-            Join today — it&apos;s completely free, forever.
-          </p>
-          <Link
-            href="/register"
-            className="cta-primary"
-            style={{
-              background: '#3B82F6',
-              color: '#fff',
-              padding: '0.9rem 2.5rem',
-              borderRadius: '999px',
-              textDecoration: 'none',
-              fontSize: '1rem',
-              fontWeight: 600,
-              display: 'inline-block',
-            }}
-          >
-            Create Free Account →
-          </Link>
+      {/* ---------- Artists ---------- */}
+      <section className="pt-14">
+        <div data-reveal>
+          <SectionHead kicker="The people behind the songs" title="Artists" href="/artists" />
+        </div>
+        <div data-reveal className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {artists.slice(0, 10).map((a) => {
+            const slug = slugify(a.name);
+            const following = follows.has(slug);
+            return (
+              <div
+                key={a.name}
+                className="rounded-md border border-[#22405f] bg-[#0e2438] p-3 transition-colors hover:bg-[#10263f]"
+              >
+                <Link href={`/artist/${slug}`} className="block">
+<ArtistPhoto name={a.name} photo={a.photo} className="w-full" />
+                  <span className="mt-3 flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-white">
+                    <span className="truncate">{a.name}</span>
+                    <BadgeCheck className="h-4 w-4 shrink-0" style={{ color: "var(--accent2)" }} />
+                  </span>
+                  <span className="mt-1 block text-[13px] text-[#a8bed8]">
+                    Artist · {a.count} {a.count === 1 ? "song" : "songs"}
+                  </span>
+                </Link>
+                <button
+                  onClick={() => toggleFollow(slug)}
+                  className={`mt-3 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
+                    following
+                      ? "bg-white text-[#0b1c30]"
+                      : "border border-[#2c4f73] text-white hover:border-[#7fb6d4]"
+                  }`}
+                >
+                  {following ? "Following" : user ? "Follow" : "Log in to follow"}
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Footer */}
-      <footer
-        style={{
-          borderTop: '1px solid rgba(255,255,255,0.06)',
-          padding: '2rem 1.5rem',
-          textAlign: 'center',
-          color: '#475569',
-          fontSize: '0.85rem',
-          position: 'relative',
-          zIndex: 2,
-        }}
-      >
-        <WavvyLogo href="/" size={28} showLabel={false} />
-        © 2025 — Free music for everyone.
+      {/* ---------- Mood collections ---------- */}
+      <section className="pt-14">
+        <div data-reveal>
+          <SectionHead kicker="Mood collections" title="Made for your moment" href="/library" />
+        </div>
+        <div
+          data-reveal
+          className="no-scrollbar -mx-4 mt-6 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+        >
+          {playlists.map((p) => (
+            <button
+              key={p.name}
+              onClick={() => {
+                const first = tracks.find((t) => t.mood === p.mood);
+                if (first) playTrack(tracks, tracks.indexOf(first));
+                router.push(`/trending?mood=${p.mood}`);
+              }}
+              className="group w-[220px] shrink-0 text-left sm:w-[248px]"
+            >
+              <span
+                className="relative block aspect-[4/3] w-full overflow-hidden rounded-md border border-[#22405f]"
+                style={{ background: p.gradient }}
+              >
+                <span className="absolute left-5 right-5 top-5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/75">
+                    {p.mood} · {p.count} songs
+                  </span>
+                  <span className="font-display mt-1 block text-[26px] font-semibold leading-tight text-white">
+                    {p.name}
+                  </span>
+                </span>
+                <span
+                  className="absolute bottom-4 right-4 grid h-10 w-10 place-items-center rounded-full bg-white text-[#0b1c30] opacity-0 transition-opacity group-hover:opacity-100"
+                >
+                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                </span>
+              </span>
+              <span className="mt-3.5 line-clamp-2 block px-1 text-[13px] leading-snug text-[#a8bed8]">
+                {PLAYLIST_DESC[p.mood]}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------- Powered by ---------- */}
+      <section data-reveal className="mt-16 border-t border-[#22405f] pt-8">
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-[#7f97b5]">
+          Powered by
+        </p>
+        <div
+          className="logo-marquee relative mt-6 overflow-hidden"
+        >
+          <div className="logo-marquee-track flex w-max items-center gap-14 pr-14">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex items-center gap-14" aria-hidden={copy === 1}>
+                {[
+                  { name: "Next.js", slug: "nextdotjs" },
+                  { name: "React", slug: "react" },
+                  { name: "TypeScript", slug: "typescript" },
+                  { name: "Tailwind CSS", slug: "tailwindcss" },
+                  { name: "GSAP", slug: "greensock" },
+                  { name: "Vercel", slug: "vercel" },
+                  { name: "YouTube", slug: "youtube" },
+                  { name: "Lucide", slug: "lucide" },
+                ].map((tech) => (
+                  <span key={tech.slug} className="flex shrink-0 items-center gap-2.5 opacity-45 transition-opacity hover:opacity-90">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`https://cdn.simpleicons.org/${tech.slug}/white`} alt="" width={24} height={24} className="h-6 w-6" loading="lazy" decoding="async" />
+                    <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-white">{tech.name}</span>
+                  </span>
+                ))}
+                <span className="flex shrink-0 items-center gap-2.5 opacity-45 transition-opacity hover:opacity-90">
+                  <span className="grid h-6 w-6 place-items-center rounded-[5px] bg-white text-[11px] font-extrabold tracking-tighter text-black">ik</span>
+                  <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-white">ImageKit</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="mt-14 border-t border-[#22405f] pb-10 pt-10">
+        <div className="flex flex-wrap items-start justify-between gap-8">
+          <div className="max-w-xs">
+            <p className="font-display text-3xl font-semibold text-white">Wavvy</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#a8bed8]">
+              Music that moves with you — free streaming, mood collections and
+              lyrics that light up as they are sung.
+            </p>
+          </div>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-12 gap-y-6">
+            {[
+              { h: "Listen", links: [["Trending", "/trending"], ["Artists", "/artists"], ["Lyrics", "/lyrics"]] },
+              { h: "Yours", links: [["Your Library", "/library"], ["Profile", "/profile"], ["Settings", "/settings"]] },
+              { h: "Discover", links: [["Ask Wavvy AI", "/agent"], ["Home", "/"], ["Log in", "/login"]] },
+            ].map((col) => (
+              <div key={col.h}>
+                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#7f97b5]">{col.h}</p>
+                <ul className="mt-3 space-y-2.5">
+                  {col.links.map(([l, href]) => (
+                    <li key={l}>
+                      <Link href={href} className="text-sm text-[#a8bed8] hover:text-white hover:underline">{l}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#22405f] pt-6 text-[13px] text-[#7f97b5]">
+          <p>Legal · Privacy · Cookies</p>
+          <p>© {new Date().getFullYear()} Wavvy</p>
+        </div>
       </footer>
-    </main>
-  )
+    </AppShell>
+  );
 }

@@ -1,0 +1,305 @@
+"use client";
+
+/**
+ * Ask Wavvy AI — simple chatbot-style page.
+ * Two fields (song + artist) and an Ask button. Suggestions appear
+ * above as a plain list: clicking a song plays it in the main player,
+ * the Add button adds it to the library (login required, auto-approved
+ * only if it is really a song).
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bot, Loader2, Pause, Play, Search, XCircle } from "lucide-react";
+import type { SongRequest, VideoResult } from "@/lib/agent";
+import type { Track } from "@/lib/tracks";
+import { canonicalArtist } from "@/lib/artistName";
+import { usePlayer } from "@/components/PlayerProvider";
+import { useLibrary } from "@/components/Library";
+import { EqBars } from "@/components/Cover";
+import { smallThumb } from "@/lib/thumb";
+import { LoadingLogo } from "@/components/LoadingScreen";
+
+type Msg = { id: number; text: string; kind: "agent" | "ok" | "error" };
+
+const fmtDur = (s?: number) => {
+  if (!s) return "";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, "0")}`;
+};
+
+export default function Agent() {
+  const player = usePlayer();
+  const { addRequestedTrack } = useLibrary();
+  const [song, setSong] = useState("");
+  const [artist, setArtist] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<Msg[]>([
+    {
+      id: 0,
+      kind: "agent",
+      text: "Hi! Tell me a song name and the artist — I'll show matching songs. Click one to play it, or press Add to put it in Wavvy.",
+    },
+  ]);
+  const [results, setResults] = useState<VideoResult[]>([]);
+  const [lastQuery, setLastQuery] = useState("");
+  const [adding, setAdding] = useState<string | null>(null);
+  const [added, setAdded] = useState<Set<string>>(new Set());
+  const msgId = useRef(1);
+  const chatRef = useRef<HTMLDivElement>(null);
+
+  const say = useCallback((text: string, kind: Msg["kind"] = "agent") => {
+    setMessages((m) => [...m.slice(-11), { id: msgId.current++, text, kind }]);
+  }, []);
+
+  useEffect(() => {
+    chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages]);
+
+  const toTrack = (v: VideoResult): Track => ({
+    id: `yt-${v.videoId}`,
+    title: v.title,
+    artist: canonicalArtist({ channel: v.channel, title: v.title, query: `${song} ${artist}` }),
+    album: "Trending on Wavvy",
+    mood: "Chill",
+    plays: v.duration ? fmtDur(v.duration) : "",
+    src: "",
+    cover: v.thumbnail,
+    gradient: "#17365f",
+    glow: "transparent",
+    lyrics: [],
+    youtubeId: v.videoId,
+    durationSec: v.duration,
+  });
+
+  /** Clicking a suggested song plays it directly in the main player. */
+  const playSuggestion = (v: VideoResult) => {
+    if (player.current?.youtubeId === v.videoId) {
+      player.toggle();
+      return;
+    }
+    player.playQueue(results.map(toTrack), results.indexOf(v));
+  };
+
+  const search = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const isLink = /youtu\.?be/.test(song);
+    const q = isLink ? song.trim() : `${song.trim()} ${artist.trim()}`.trim();
+    if (!q) return;
+    setBusy(true);
+    setResults([]);
+    setLastQuery(q);
+    say(
+      isLink
+        ? "Reading that YouTube link…"
+        : `Searching for “${song.trim()}”${artist.trim() ? ` by ${artist.trim()}` : ""}…`
+    );
+    try {
+      const res = await fetch("/api/agent/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q }),
+      });
+      const data = (await res.json()) as { results?: VideoResult[]; error?: string };
+      if (!res.ok || !data.results?.length) {
+        say(data.error || "No matching songs found. Try the exact song + artist name.", "error");
+        return;
+      }
+      setResults(data.results);
+      say(
+        data.results.length === 1
+          ? "Found it! Click it to play, or press Add to put it in Wavvy."
+          : `Found ${data.results.length} matching songs. কোনটা? Click one to play it, or press Add.`
+      );
+    } catch {
+      say("Search failed. Check your connection, or paste a YouTube link instead.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Add button: request it, auto-approve if it's a song, add to library. */
+  const add = async (v: VideoResult) => {
+    const me = await fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .catch(() => ({}));
+    if (!me.user) {
+      say("Log in first to add this song to Wavvy. Taking you to the login page…", "error");
+      setTimeout(() => {
+        window.location.href = "/login?next=/agent";
+      }, 900);
+      return;
+    }
+    setAdding(v.videoId);
+    say(`Checking “${v.title}”…`);
+    try {
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...v,
+          query: lastQuery,
+          source: /youtu\.?be/.test(lastQuery) ? "link" : "search",
+        }),
+      });
+      const data = (await res.json()) as {
+        request?: SongRequest;
+        error?: string;
+        loginRequired?: boolean;
+        duplicate?: boolean;
+      };
+      if (res.status === 401 || data.loginRequired) {
+        say("Log in first to add this song to Wavvy. Taking you to the login page…", "error");
+        setTimeout(() => {
+          window.location.href = "/login?next=/agent";
+        }, 900);
+        return;
+      }
+      if (!res.ok || !data.request) {
+        say(data.error || "Could not add that song. Please try again.", "error");
+        return;
+      }
+      if (data.request.status === "approved") {
+        // Optimistic: song appears in Trending/home instantly.
+        addRequestedTrack(data.request);
+        setAdded((prev) => new Set(prev).add(v.videoId));
+        say(
+          data.duplicate
+            ? "Already in Wavvy — find it in Trending."
+            : "Added to Wavvy — find it in Trending.",
+          "ok"
+        );
+      } else {
+        say(`Not added — ${data.request.reason} Pick a song instead.`, "error");
+      }
+    } catch {
+      say("Could not reach the server. Please try again.", "error");
+    } finally {
+      setAdding(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-2xl">
+      <div
+        ref={chatRef}
+        className="no-scrollbar max-h-[240px] space-y-3 overflow-y-auto pr-1"
+        aria-live="polite"
+      >
+        {messages.map((m) => (
+          <div key={m.id} className="flex items-start gap-2.5">
+            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#2a2a2a]">
+              <Bot className="h-4 w-4 text-[#a8bed8]" />
+            </span>
+            <p
+              className={`max-w-[92%] rounded-2xl rounded-tl-md px-4 py-2.5 text-sm leading-relaxed ${
+                m.kind === "ok"
+                  ? "bg-emerald-500/10 text-emerald-200"
+                  : m.kind === "error"
+                    ? "bg-rose-500/10 text-rose-200"
+                    : "bg-[#242424] text-white"
+              }`}
+            >
+              {m.text}
+            </p>
+          </div>
+        ))}
+        {busy && (
+          <div role="status" aria-label="Searching" aria-busy="true" className="flex pl-10 py-1">
+            <LoadingLogo className="h-7 w-[54px]" />
+          </div>
+        )}
+      </div>
+
+      {results.length > 0 && (
+        <ul className="mt-6 divide-y divide-white/[0.06]">
+          {results.map((v) => {
+            const isCurrent = player.current?.youtubeId === v.videoId;
+            const isPlaying = isCurrent && player.playing;
+            return (
+              <li key={v.videoId} className="flex items-center gap-3 py-2.5">
+                <button
+                  onClick={() => playSuggestion(v)}
+                  aria-label={isPlaying ? `Pause ${v.title}` : `Play ${v.title}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <span className="relative shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={smallThumb(v.thumbnail)}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-video h-11 rounded-sm object-contain bg-[#0b1c30]"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                    <span className="absolute inset-0 grid place-items-center rounded bg-black/35">
+                      {isPlaying ? (
+                        <Pause className="h-4 w-4 fill-white text-white" />
+                      ) : (
+                        <Play className="ml-0.5 h-4 w-4 fill-white text-white" />
+                      )}
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-white">
+                      {v.title}
+                    </span>
+                    <span className="block truncate text-xs text-[#a8bed8]">
+                      {canonicalArtist({ channel: v.channel, title: v.title, query: `${song} ${artist}` })}
+                      {v.duration ? ` · ${fmtDur(v.duration)}` : ""}
+                      {v.live ? " · LIVE" : ""}
+                    </span>
+                  </span>
+                  {isPlaying && <EqBars className="h-3.5 shrink-0" />}
+                </button>
+                <button
+                  onClick={() => add(v)}
+                  disabled={adding !== null || added.has(v.videoId)}
+                  className="btn-press shrink-0 rounded-full px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                  style={{ background: added.has(v.videoId) ? "#2a2a2a" : "var(--accent)" }}
+                >
+                  {adding === v.videoId ? "Checking…" : added.has(v.videoId) ? "Added ✓" : "Add"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <form onSubmit={search} className="mt-6">
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <input
+            value={song}
+            onChange={(e) => setSong(e.target.value)}
+            placeholder="Song name"
+            aria-label="Song name"
+            className="w-full rounded-lg border border-[#22405f] bg-[#242424] px-4 py-3 text-sm text-white placeholder:text-[#7f97b5] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none"
+          />
+          <input
+            value={artist}
+            onChange={(e) => setArtist(e.target.value)}
+            placeholder="Artist name"
+            aria-label="Artist name"
+            className="w-full rounded-lg border border-[#22405f] bg-[#242424] px-4 py-3 text-sm text-white placeholder:text-[#7f97b5] hover:border-[#2c4f73] focus:border-[#7fb6d4] focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={busy || !song.trim()}
+          className="btn-press mt-2.5 flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-bold text-white disabled:opacity-50"
+          style={{ background: "var(--accent)" }}
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+          {busy ? "Searching…" : "Ask"}
+        </button>
+        <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-[#7f97b5]">
+          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Only songs are auto-approved. Podcasts, gameplay, news and long videos are rejected
+          automatically. Songs added here play from YouTube, so they need internet and can&apos;t be
+          downloaded for offline — only uploaded songs can.
+        </p>
+      </form>
+    </div>
+  );
+}

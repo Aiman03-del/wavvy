@@ -1,76 +1,82 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
+import PlayerProvider from "@/components/PlayerProvider";
+import LoadingScreen from "@/components/LoadingScreen";
+import LibraryProvider from "@/components/Library";
+import PwaRegister from "@/components/PwaRegister";
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
   subsets: ["latin"],
+  variable: "--font-inter",
+  weight: ["400", "600", "700", "800"],
+  display: "swap",
+  preload: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+/* Editorial serif for display type — Wavvy's own voice. */
+const fraunces = Fraunces({
   subsets: ["latin"],
+  variable: "--font-fraunces",
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Wavvy — Free Music Streaming",
-    template: "%s | Wavvy",
-  },
-  description: "Stream thousands of songs for free. Create playlists, discover music by mood, and request your favorite tracks.",
-  applicationName: "Wavvy",
-  keywords: ["music", "streaming", "songs", "playlists", "mood music", "Wavvy"],
-  authors: [{ name: "Wavvy" }],
-  creator: "Wavvy",
-  publisher: "Wavvy",
-  category: "music",
+  metadataBase: new URL("https://wavvyapp.vercel.app"),
+  title: "Wavvy — Music that moves with you",
+  description:
+    "Stream trending tracks, mood playlists and synced lyrics. Free music streaming, no ads, ever.",
+  alternates: { canonical: "/" },
   openGraph: {
-    type: "website",
-    url: siteUrl,
+    title: "Wavvy — Music that moves with you",
+    description:
+      "Stream trending tracks, mood playlists and synced lyrics. Free music streaming, no ads, ever.",
+    url: "/",
     siteName: "Wavvy",
-    title: "Wavvy — Free Music Streaming",
-    description: "Stream thousands of songs for free. Create playlists, discover music by mood, and request your favorite tracks.",
-    images: [{ url: "/images/logo.png", width: 1200, height: 630, alt: "Wavvy" }],
+    type: "website",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Wavvy" }],
   },
   twitter: {
-    card: "summary_large_image",
-    title: "Wavvy — Free Music Streaming",
-    description: "Stream thousands of songs for free. Create playlists, discover music by mood, and request your favorite tracks.",
-    images: ["/images/logo.png"],
+    card: "summary",
+    title: "Wavvy — Music that moves with you",
+    description:
+      "Stream trending tracks, mood playlists and synced lyrics. Free music streaming, no ads, ever.",
+    images: ["/icon-512.png"],
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Wavvy" },
   icons: {
-    icon: "/images/favicon.ico",
-    shortcut: "/images/favicon.ico",
-    apple: "/images/favicon.ico",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#0a0a0f",
+  viewportFit: "cover",
+  themeColor: "#07182f",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+const themeScript = `try{var t=localStorage.getItem('wavvy-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
-      style={{ colorScheme: 'dark' }}
-    >
-      <body className="min-h-full flex flex-col bg-[#0a0a0f] text-[#f1f5f9]">{children}</body>
+    <html lang="en" data-theme="blue" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className={`${inter.variable} ${fraunces.variable} antialiased`}>
+        <LoadingScreen />
+        <PlayerProvider><LibraryProvider>{children}</LibraryProvider></PlayerProvider>
+        <PwaRegister />
+      </body>
     </html>
   );
 }

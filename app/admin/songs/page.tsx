@@ -1,1 +1,5 @@
-export { default } from '../page'
+import AdminPanel from "../AdminPanel";
+
+export default function Page() {
+  return <AdminPanel section="songs" />;
+}
