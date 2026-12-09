@@ -24,6 +24,7 @@ import { parseLyrics, storedToTrack, type StoredTrack } from "@/lib/db";
 import { canonicalArtist, artistSlug } from "@/lib/artistName";
 import { artistPhoto, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 import { usePlayer } from "@/components/PlayerProvider";
+import { useToast } from "@/components/Toast";
 
 export const fmt = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0;
@@ -83,6 +84,7 @@ type LibraryApi = {
   history: { id: string; at: number }[];
   notice: string;
   showNotice: (msg: string) => void;
+  showError: (msg: string) => void;
   createPlaylist: (song?: Track) => Promise<void>;
   addToPlaylist: (playlistId: string, song: Track) => Promise<void>;
   menuTrack: Track | null;
@@ -108,6 +110,7 @@ export function useLibrary(): LibraryApi {
 
 export default function LibraryProvider({ children }: { children: React.ReactNode }) {
   const player = usePlayer();
+  const toast = useToast();
   const [uploaded, setUploaded] = useState<Track[]>([]);
   const [requested, setRequested] = useState<Track[]>([]);
   const [user, setUser] = useState<{ id: string; name: string; email: string } | null>(null);
@@ -280,16 +283,16 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
     return [...seen.values()];
   }, [tracks, photoOverrides]);
 
-  const showNotice = useCallback((msg: string) => {
-    setNotice(msg);
-    setTimeout(() => setNotice(""), 2600);
-  }, []);
+  const showNotice = useCallback((msg: string) => toast.success(msg), [toast]);
+  const showError = useCallback((msg: string) => toast.error(msg), [toast]);
 
   const toggleLike = useCallback((id: number | string) => {
     if (!user) {
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
       return;
     }
+    const wasLiked = liked.has(id);
+    const songTitle = tracks.find((t) => String(t.id) === String(id))?.title;
     setLiked((prev) => {
       const s = new Set(prev);
       if (s.has(id)) s.delete(id);
@@ -299,13 +302,15 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
       } catch {}
       return s;
     });
-  }, [user]);
+    toast.success(wasLiked ? `Removed from Liked songs` : `Added to Liked songs${songTitle ? ` — ${songTitle}` : ""}`);
+  }, [user, liked, tracks, toast]);
 
   const toggleFollow = useCallback((slug: string) => {
     if (!user) {
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
       return;
     }
+    const wasFollowing = follows.has(slug);
     setFollows((prev) => {
       const s = new Set(prev);
       if (s.has(slug)) s.delete(slug);
@@ -313,7 +318,8 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
       try { localStorage.setItem("wavvy-follows", JSON.stringify([...s])); } catch {}
       return s;
     });
-  }, [user]);
+    toast.success(wasFollowing ? "Unfollowed artist" : "Following artist");
+  }, [user, follows, toast]);
 
   const createPlaylist = useCallback(
     async (song?: Track) => {
@@ -321,8 +327,14 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
         window.location.href = "/login?next=/library";
         return;
       }
-      const name = window.prompt("Playlist name", song ? `${song.title} mix` : "My playlist");
-      if (name === null) return;
+      const name = await toast.prompt({
+        title: "New playlist",
+        label: "Playlist name",
+        initialValue: song ? `${song.title} mix` : "My playlist",
+        confirmLabel: "Create",
+      });
+      if (name === null || !name.trim()) return;
+      try {
       const res = await fetch("/api/playlists", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -342,14 +354,26 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
         }
         setMyPlaylists((p) => [created, ...p]);
         showNotice(`Playlist "${created.name}" created`);
+      } else {
+        toast.error("Could not create the playlist. Please try again.");
+      }
+      } catch {
+        toast.error("Could not create the playlist. Check your connection.");
       }
       setMenuTrack(null);
     },
-    [user, showNotice]
+    [user, showNotice, toast]
   );
 
   const addToPlaylist = useCallback(
     async (playlistId: string, song: Track) => {
+      const target = myPlaylists.find((x) => x.id === playlistId);
+      if (target?.songIds.includes(String(song.id))) {
+        toast.info(`Already in ${target.name}`);
+        setMenuTrack(null);
+        return;
+      }
+      try {
       const res = await fetch("/api/playlists", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -359,10 +383,15 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
       if (data.playlist) {
         setMyPlaylists((p) => p.map((x) => (x.id === playlistId ? data.playlist! : x)));
         showNotice(`Added to ${data.playlist.name}`);
+      } else {
+        toast.error("Could not add the song. Please try again.");
+      }
+      } catch {
+        toast.error("Could not add the song. Check your connection.");
       }
       setMenuTrack(null);
     },
-    [showNotice]
+    [showNotice, toast, myPlaylists]
   );
 
   const playTrack = useCallback(
@@ -421,10 +450,10 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
   const api = useMemo<LibraryApi>(
     () => ({
       tracks, track, artists, user, setUser, myPlaylists, setMyPlaylists,
-      liked, toggleLike, follows, toggleFollow, history, notice, showNotice, createPlaylist, addToPlaylist,
+      liked, toggleLike, follows, toggleFollow, history, notice, showNotice, showError, createPlaylist, addToPlaylist,
       menuTrack, setMenuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack, ensureLyrics, applyLyrics,
     }),
-    [tracks, track, artists, user, myPlaylists, liked, toggleLike, follows, toggleFollow, history, notice, showNotice, createPlaylist, addToPlaylist, menuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack, ensureLyrics, applyLyrics]
+    [tracks, track, artists, user, myPlaylists, liked, toggleLike, follows, toggleFollow, history, notice, showNotice, showError, createPlaylist, addToPlaylist, menuTrack, playTrack, toggle, refreshLibrary, addRequestedTrack, ensureLyrics, applyLyrics]
   );
 
   return <LibraryContext.Provider value={api}>{children}</LibraryContext.Provider>;

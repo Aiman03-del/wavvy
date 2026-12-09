@@ -48,7 +48,7 @@ export function SongActions({ t, className = "" }: { t: Track; className?: strin
 /** One song row in a track table. `list` is the queue it plays from. */
 export default function TrackRow({ t, i, list }: { t: Track; i: number; list: Track[] }) {
   const player = usePlayer();
-  const { track, playTrack, toggle } = useLibrary();
+  const { track, playTrack, toggle, showNotice, showError } = useLibrary();
   const isCurrent = t.id === track.id && Boolean(player.current);
   const playing = player.playing;
   const downloadable = canDownloadOffline(t);
@@ -66,10 +66,10 @@ export default function TrackRow({ t, i, list }: { t: Track; i: number; list: Tr
   const toggleOffline = async () => {
     setBusy(true);
     try {
-      if (offline) { await removeOffline(t); setOffline(false); }
-      else { await downloadOffline(t); setOffline(true); }
+      if (offline) { await removeOffline(t); setOffline(false); showNotice(`Removed offline download — ${t.title}`); }
+      else { await downloadOffline(t); setOffline(true); showNotice(`Downloaded for offline — ${t.title}`); }
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : "Offline download failed.");
+      showError(e instanceof Error ? e.message : "Offline download failed.");
     } finally { setBusy(false); }
   };
   return (

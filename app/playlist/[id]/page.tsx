@@ -28,6 +28,8 @@ import { usePlayer } from "@/components/PlayerProvider";
 import AppShell from "@/components/AppShell";
 import { PageLoading } from "@/components/LoadingScreen";
 import { useLibrary } from "@/components/Library";
+import { useToast } from "@/components/Toast";
+import { useRouter } from "next/navigation";
 
 type SortKey = "latest" | "oldest" | "az" | "played";
 const fmt = (s: number) => {
@@ -45,7 +47,9 @@ export default function PlaylistPage() {
   const { playing, time, duration } = player;
   const queue = player.queue as ArtistSong[];
   const qi = player.queueIndex;
-  useLibrary();
+  const { showNotice, showError, refreshLibrary } = useLibrary();
+  const toast = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     Promise.all([
@@ -205,6 +209,43 @@ export default function PlaylistPage() {
           >
             <Shuffle className="h-4 w-4" /> Shuffle play
           </button>
+          {owner && playlist && (
+            <>
+              <button
+                onClick={async () => {
+                  const name = await toast.prompt({ title: "Rename playlist", label: "Playlist name", initialValue: playlist.name, confirmLabel: "Save" });
+                  if (!name || !name.trim() || name.trim() === playlist.name) return;
+                  try {
+                    const res = await fetch("/api/playlists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: playlist.id, name: name.trim() }) });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.playlist) { showError(data.error || "Could not rename the playlist."); return; }
+                    setPlaylist(data.playlist);
+                    refreshLibrary();
+                    showNotice(`Playlist renamed to "${data.playlist.name}"`);
+                  } catch { showError("Could not rename the playlist. Check your connection."); }
+                }}
+                className="flex items-center gap-2 rounded-full border border-[#2c4f73] px-4 py-2 text-sm font-semibold text-white hover:border-[#7fb6d4]"
+              >
+                Rename
+              </button>
+              <button
+                onClick={async () => {
+                  const ok = await toast.confirm({ message: `Delete playlist "${playlist.name}"? This cannot be undone.`, confirmLabel: "Delete playlist" });
+                  if (!ok) return;
+                  try {
+                    const res = await fetch(`/api/playlists?id=${encodeURIComponent(playlist.id)}`, { method: "DELETE" });
+                    if (!res.ok) { showError("Could not delete the playlist."); return; }
+                    refreshLibrary();
+                    showNotice(`Playlist "${playlist.name}" deleted`);
+                    router.push("/library");
+                  } catch { showError("Could not delete the playlist. Check your connection."); }
+                }}
+                className="flex items-center gap-2 rounded-full border border-rose-500/40 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-500/10"
+              >
+                Delete playlist
+              </button>
+            </>
+          )}
           <label className="ml-auto flex items-center gap-2 text-sm text-[#a8bed8]">
             Sort
             <select
@@ -264,14 +305,21 @@ export default function PlaylistPage() {
                 {owner ? (
                   <button
                     onClick={async () => {
-                      await fetch("/api/playlists", {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ id: playlist?.id, removeSongId: String(song.id) }),
-                      });
-                      setPlaylist((p) =>
-                        p ? { ...p, songIds: p.songIds.filter((x) => x !== String(song.id)) } : p
-                      );
+                      const ok = await toast.confirm({ message: `Remove "${song.title}" from this playlist?`, confirmLabel: "Remove" });
+                      if (!ok) return;
+                      try {
+                        const res = await fetch("/api/playlists", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ id: playlist?.id, removeSongId: String(song.id) }),
+                        });
+                        if (!res.ok) { showError("Could not remove the song."); return; }
+                        setPlaylist((p) =>
+                          p ? { ...p, songIds: p.songIds.filter((x) => x !== String(song.id)) } : p
+                        );
+                        refreshLibrary();
+                        showNotice(`Removed "${song.title}" from playlist`);
+                      } catch { showError("Could not remove the song. Check your connection."); }
                     }}
                     aria-label={`Remove ${song.title} from playlist`}
                     className="justify-self-center p-1 text-[#a8bed8] hover:text-white"

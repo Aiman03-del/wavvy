@@ -12,7 +12,7 @@ import { fmt, useLibrary } from "@/components/Library";
  * credit; admin can edit or delete later from the admin panel.
  */
 export default function LyricsEditor({ track }: { track: Track }) {
-  const { user, applyLyrics, showNotice } = useLibrary();
+  const { user, applyLyrics, showNotice, showError } = useLibrary();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export default function LyricsEditor({ track }: { track: Track }) {
       showNotice("Lyrics saved — thank you!");
       setOpen(false);
     } catch (e) {
-      showNotice(e instanceof Error ? e.message : "Could not save lyrics.");
+      showError(e instanceof Error ? e.message : "Could not save lyrics.");
     } finally {
       setBusy(false);
     }

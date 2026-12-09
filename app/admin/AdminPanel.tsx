@@ -26,6 +26,7 @@ import { smallThumb } from "@/lib/thumb";
 import { artistPhoto, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 import ArtistPhoto from "@/components/ArtistPhoto";
 import { LoadingLogo, PageLoading } from "@/components/LoadingScreen";
+import { useToast } from "@/components/Toast";
 const MOODS = ["Chill", "Happy", "Sad", "Party", "Focus"];
 
 const inputCls =
@@ -74,6 +75,7 @@ const adminCache: { authed: boolean | null; songs: StoredTrack[]; requests: Song
 };
 
 export default function AdminPanel({ section = "overview" }: { section?: AdminSection }) {
+  const toast = useToast();
   const tab = section;
   const [authed, setAuthed] = useState<boolean | null>(adminCache.authed);
   const [email, setEmail] = useState("");
@@ -162,13 +164,14 @@ type AdminUser = AdminUserT;
         body: JSON.stringify({ name, photo, clear }),
       });
       const data = (await res.json().catch(() => ({}))) as { photos?: ArtistPhotoOverrides; error?: string };
-      if (!res.ok) alert(data.error || "Could not save the photo URL.");
+      if (!res.ok) toast.error(data.error || "Could not save the photo URL.");
       else if (data.photos) {
+        toast.success(clear ? `Photo reset for ${name}` : `Photo saved for ${name}`);
         setPhotoOverrides(data.photos);
         setPhotoDrafts((d) => { const next = { ...d }; delete next[slug]; return next; });
       }
     } catch {
-      alert("Could not save the photo URL.");
+      toast.error("Could not save the photo URL.");
     } finally {
       setPhotoSaving("");
     }
@@ -241,9 +244,11 @@ type AdminUser = AdminUserT;
       if (res.ok) {
         adminCache.authed = true;
         setAuthed(true);
+        toast.success("Welcome back, admin");
       } else {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setPwError(data.error || "Wrong password. Please try again.");
+        toast.error(data.error || "Wrong password. Please try again.");
       }
     } catch {
       setPwError("Could not reach the server. Please try again.");
@@ -255,6 +260,7 @@ type AdminUser = AdminUserT;
     adminCache.authed = false;
     setAuthed(false);
     setPassword("");
+    toast.success("Logged out of admin");
   };
 
   const pickCover = (f: File | null) => {
@@ -338,7 +344,9 @@ type AdminUser = AdminUserT;
       const addedTitle = title.trim();
       resetForm();
       setSuccess(`“${addedTitle}” added. It now appears at the top of Trending for every visitor.`);
+      toast.success(`Song added — ${addedTitle}`);
     } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save the song.");
       setFormError(
         err instanceof Error ? err.message : "Could not save the song. Please try again."
       );
@@ -755,21 +763,32 @@ type AdminUser = AdminUserT;
                   <p className="text-xs font-semibold text-slate-300">{u.playlists} playlists</p>
                   <span className="flex gap-1.5">
                     <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
-                      const name = window.prompt("Name", u.name); if (name === null) return;
-                      const email = window.prompt("Email", u.email); if (email === null) return;
-                      const res = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, name, email }) });
-                      if (!res.ok) alert((await res.json().catch(() => ({}))).error || "Could not save."); else refreshUsers();
+                      const name = await toast.prompt({ title: "Edit user", label: "Name", initialValue: u.name }); if (name === null) return;
+                      const email = await toast.prompt({ title: "Edit user", label: "Email", initialValue: u.email, inputType: "email" }); if (email === null) return;
+                      if (!name.trim() || !email.trim()) { toast.error("Name and email cannot be empty."); return; }
+                      try {
+                        const res = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, name: name.trim(), email: email.trim() }) });
+                        if (!res.ok) toast.error((await res.json().catch(() => ({}))).error || "Could not save.");
+                        else { toast.success(`User updated — ${name.trim()}`); refreshUsers(); }
+                      } catch { toast.error("Could not save. Check your connection."); }
                     }}>Edit</button>
                     <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
-                      const password = window.prompt(`New password for ${u.name} (min 6 characters)`); if (!password) return;
-                      if (!window.confirm(`Reset password for ${u.email}?`)) return;
-                      const res = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, password }) });
-                      alert(res.ok ? "Password reset done." : ((await res.json().catch(() => ({}))).error || "Could not reset."));
+                      const password = await toast.prompt({ title: `Reset password for ${u.name}`, label: "New password (min 6 characters)", inputType: "password", confirmLabel: "Reset password" }); if (!password) return;
+                      if (password.length < 6) { toast.error("Password must be at least 6 characters."); return; }
+                      if (!(await toast.confirm({ message: `Reset password for ${u.email}? They will need the new password to log in.`, confirmLabel: "Reset password" }))) return;
+                      try {
+                        const res = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: u.id, password }) });
+                        if (res.ok) toast.success(`Password reset done for ${u.name}`);
+                        else toast.error((await res.json().catch(() => ({}))).error || "Could not reset.");
+                      } catch { toast.error("Could not reset. Check your connection."); }
                     }}>Reset password</button>
                     <button className="rounded-full bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25" onClick={async () => {
-                      if (!window.confirm(`Delete user ${u.name} (${u.email}) and their playlists? This cannot be undone.`)) return;
-                      const res = await fetch(`/api/admin/users?id=${encodeURIComponent(u.id)}`, { method: "DELETE" });
-                      if (!res.ok) alert("Could not delete user."); else { refreshUsers(); refreshPlaylists(); }
+                      if (!(await toast.confirm({ message: `Delete user ${u.name} (${u.email}) and their playlists? This cannot be undone.`, confirmLabel: "Delete user" }))) return;
+                      try {
+                        const res = await fetch(`/api/admin/users?id=${encodeURIComponent(u.id)}`, { method: "DELETE" });
+                        if (!res.ok) toast.error("Could not delete user.");
+                        else { toast.success(`User deleted — ${u.name}`); refreshUsers(); refreshPlaylists(); }
+                      } catch { toast.error("Could not delete user. Check your connection."); }
                     }}>Delete</button>
                   </span>
                 </li>
@@ -828,14 +847,20 @@ type AdminUser = AdminUserT;
                     <p className="text-xs font-semibold text-slate-300">{count} {count === 1 ? "song" : "songs"}</p>
                     <Link href={`/artist/${slug}`} className="text-xs font-bold text-[var(--accent)] hover:underline">View profile</Link>
                     <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
-                      const to = window.prompt("Artist name", name); if (!to || to.trim() === name) return;
-                      const res = await fetch("/api/admin/artists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: name, to: to.trim() }) });
-                      if (!res.ok) alert("Could not rename artist."); else { refresh(); refreshRequests(); }
+                      const to = await toast.prompt({ title: "Edit artist", label: "Artist name", initialValue: name }); if (!to || to.trim() === name) return;
+                      try {
+                        const res = await fetch("/api/admin/artists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: name, to: to.trim() }) });
+                        if (!res.ok) toast.error("Could not rename artist.");
+                        else { toast.success(`Artist renamed to ${to.trim()}`); refresh(); refreshRequests(); }
+                      } catch { toast.error("Could not rename artist. Check your connection."); }
                     }}>Edit</button>
                     <button className="rounded-full bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25" onClick={async () => {
-                      if (!window.confirm(`Delete artist ${name} and all ${count} of their songs? This cannot be undone.`)) return;
-                      const res = await fetch(`/api/admin/artists?name=${encodeURIComponent(name)}`, { method: "DELETE" });
-                      if (!res.ok) alert("Could not delete artist."); else { refresh(); refreshRequests(); }
+                      if (!(await toast.confirm({ message: `Delete artist ${name} and all ${count} of their songs? This cannot be undone.`, confirmLabel: "Delete artist" }))) return;
+                      try {
+                        const res = await fetch(`/api/admin/artists?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+                        if (!res.ok) toast.error("Could not delete artist.");
+                        else { toast.success(`Artist deleted — ${name}`); refresh(); refreshRequests(); }
+                      } catch { toast.error("Could not delete artist. Check your connection."); }
                     }}>Delete</button>
                   </div>
                   <div className="mt-2 flex items-center gap-2 pl-[52px]">
@@ -885,14 +910,20 @@ type AdminUser = AdminUserT;
                   <p className="truncate text-xs text-slate-400">by {pl.ownerName}{pl.ownerEmail ? ` · ${pl.ownerEmail}` : ""} · {pl.songIds.length} songs</p>
                 </div>
                 <button className="rounded-full bg-[#2a2a2a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333]" onClick={async () => {
-                  const name = window.prompt("Playlist name", pl.name); if (!name || name.trim() === pl.name) return;
-                  const res = await fetch("/api/admin/playlists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pl.id, name: name.trim() }) });
-                  if (!res.ok) alert("Could not rename playlist."); else refreshPlaylists();
+                  const name = await toast.prompt({ title: "Edit playlist", label: "Playlist name", initialValue: pl.name }); if (!name || name.trim() === pl.name) return;
+                  try {
+                    const res = await fetch("/api/admin/playlists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pl.id, name: name.trim() }) });
+                    if (!res.ok) toast.error("Could not rename playlist.");
+                    else { toast.success(`Playlist renamed to "${name.trim()}"`); refreshPlaylists(); }
+                  } catch { toast.error("Could not rename playlist. Check your connection."); }
                 }}>Edit</button>
                 <button className="rounded-full bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25" onClick={async () => {
-                  if (!window.confirm(`Delete playlist “${pl.name}” by ${pl.ownerName}? This cannot be undone.`)) return;
-                  const res = await fetch(`/api/admin/playlists?id=${encodeURIComponent(pl.id)}`, { method: "DELETE" });
-                  if (!res.ok) alert("Could not delete playlist."); else refreshPlaylists();
+                  if (!(await toast.confirm({ message: `Delete playlist "${pl.name}" by ${pl.ownerName}? This cannot be undone.`, confirmLabel: "Delete playlist" }))) return;
+                  try {
+                    const res = await fetch(`/api/admin/playlists?id=${encodeURIComponent(pl.id)}`, { method: "DELETE" });
+                    if (!res.ok) toast.error("Could not delete playlist.");
+                    else { toast.success(`Playlist deleted — ${pl.name}`); refreshPlaylists(); }
+                  } catch { toast.error("Could not delete playlist. Check your connection."); }
                 }}>Delete</button>
               </li>
             ))}
@@ -908,6 +939,7 @@ type AdminUser = AdminUserT;
 }
 
 function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged: () => void }) {
+  const toast = useToast();
   const [title, setTitle] = useState(r.title);
   const [artist, setArtist] = useState(r.artist || "");
   const [thumbnail, setThumbnail] = useState(r.thumbnail);
@@ -924,16 +956,21 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
     lyrics !== (r.lyrics || "");
 
   const save = async () => {
+    if (!title.trim()) { toast.error("Title cannot be empty."); return; }
     setBusy(true);
     try {
-      await fetch("/api/requests", {
+      const res = await fetch("/api/requests", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: r.id, title, artist, thumbnail, mood, lyrics }),
+        body: JSON.stringify({ id: r.id, title: title.trim(), artist: artist.trim(), thumbnail, mood, lyrics }),
       });
+      if (!res.ok) { toast.error((await res.json().catch(() => ({}))).error || "Could not save the song."); return; }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+      toast.success(`Song saved — ${title.trim()}`);
       onChanged();
+    } catch {
+      toast.error("Could not save the song. Check your connection.");
     } finally {
       setBusy(false);
     }
@@ -969,12 +1006,18 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
         <div className="flex shrink-0 gap-2">
           <button
             onClick={async () => {
-              await fetch("/api/requests", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id: r.id, status: r.status === "approved" ? "rejected" : "approved" }),
-              });
-              onChanged();
+              const next = r.status === "approved" ? "rejected" : "approved";
+              if (next === "rejected" && !(await toast.confirm({ message: `Reject "${r.title}"? It will disappear from Wavvy.`, confirmLabel: "Reject" }))) return;
+              try {
+                const res = await fetch("/api/requests", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: r.id, status: next }),
+                });
+                if (!res.ok) { toast.error("Could not update the song."); return; }
+                toast.success(next === "approved" ? `Approved — ${r.title}` : `Rejected — ${r.title}`);
+                onChanged();
+              } catch { toast.error("Could not update the song. Check your connection."); }
             }}
             className="rounded-full border border-[#22405f] bg-[#10263f] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#10263f]"
           >
@@ -982,9 +1025,13 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
           </button>
           <button
             onClick={async () => {
-              if (!window.confirm(`Delete request “${r.title}”?`)) return;
-              await fetch(`/api/requests?id=${encodeURIComponent(r.id)}`, { method: "DELETE" });
-              onChanged();
+              if (!(await toast.confirm({ message: `Delete "${r.title}" from Wavvy? This cannot be undone.`, confirmLabel: "Delete song" }))) return;
+              try {
+                const res = await fetch(`/api/requests?id=${encodeURIComponent(r.id)}`, { method: "DELETE" });
+                if (!res.ok) { toast.error("Could not delete the song."); return; }
+                toast.success(`Song deleted — ${r.title}`);
+                onChanged();
+              } catch { toast.error("Could not delete the song. Check your connection."); }
             }}
             aria-label={`Delete request ${r.title}`}
             className="rounded-full p-2 text-slate-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
@@ -1035,8 +1082,9 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
                   setThumbBusy(true);
                   try {
                     setThumbnail(await uploadToImageKit(file, "/wavvy/covers"));
+                    toast.success("Thumbnail uploaded — press Save to apply");
                   } catch {
-                    window.alert("Thumbnail upload failed. Please try again.");
+                    toast.error("Thumbnail upload failed. Please try again.");
                   } finally {
                     setThumbBusy(false);
                   }
@@ -1084,6 +1132,7 @@ function RequestRow({ request: r, onChanged }: { request: SongRequest; onChanged
 }
 
 function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void }) {
+  const toast = useToast();
   const [title, setTitle] = useState(song.title);
   const [artist, setArtist] = useState(song.artist);
   const coverUrl = song.coverUrl || "";
@@ -1092,7 +1141,7 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
   const dirty = title.trim() !== song.title || artist.trim() !== song.artist;
 
   const save = async () => {
-    if (!title.trim() || !artist.trim()) return;
+    if (!title.trim() || !artist.trim()) { toast.error("Title and artist cannot be empty."); return; }
     setBusy(true);
     try {
       const res = await fetch("/api/tracks", {
@@ -1100,21 +1149,28 @@ function SongRow({ song, onChanged }: { song: StoredTrack; onChanged: () => void
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: song.id, title: title.trim(), artist: artist.trim() }),
       });
-      if (!res.ok) throw new Error("save failed");
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Could not save the song.");
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+      toast.success(`Song saved — ${title.trim()}`);
       onChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save the song.");
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete “${song.title}” from Wavvy?`)) return;
+    if (!(await toast.confirm({ message: `Delete "${song.title}" from Wavvy? This cannot be undone.`, confirmLabel: "Delete song" }))) return;
     setBusy(true);
     try {
-      await fetch(`/api/tracks?id=${encodeURIComponent(song.id)}`, { method: "DELETE" });
+      const res = await fetch(`/api/tracks?id=${encodeURIComponent(song.id)}`, { method: "DELETE" });
+      if (!res.ok) { toast.error("Could not delete the song."); return; }
+      toast.success(`Song deleted — ${song.title}`);
       onChanged();
+    } catch {
+      toast.error("Could not delete the song. Check your connection.");
     } finally {
       setBusy(false);
     }

@@ -8,7 +8,7 @@ import { useLibrary } from "@/components/Library";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
-  const { setUser } = useLibrary();
+  const { setUser, showNotice, showError } = useLibrary();
   const params = useSearchParams();
   const next = params.get("next") || "/";
   const [name, setName] = useState("");
@@ -31,13 +31,16 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       const data = (await res.json().catch(() => ({}))) as { error?: string; user?: { id: string; name: string; email: string } };
       if (!res.ok) {
         setError(data.error || "Something went wrong. Please try again.");
+        showError(data.error || "Something went wrong. Please try again.");
         return;
       }
       if (data.user) setUser(data.user);
+      showNotice(isRegister ? `Welcome to Wavvy${data.user ? `, ${data.user.name}` : ""}!` : `Welcome back${data.user ? `, ${data.user.name}` : ""}!`);
       router.push(next);
       router.refresh();
     } catch {
       setError("Could not reach the server. Please try again.");
+      showError("Could not reach the server. Please try again.");
     } finally {
       setBusy(false);
     }

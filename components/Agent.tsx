@@ -30,7 +30,7 @@ const fmtDur = (s?: number) => {
 
 export default function Agent() {
   const player = usePlayer();
-  const { addRequestedTrack, tracks: libraryTracks } = useLibrary();
+  const { addRequestedTrack, tracks: libraryTracks, showNotice, showError } = useLibrary();
   const [song, setSong] = useState("");
   const [artist, setArtist] = useState("");
   const [busy, setBusy] = useState(false);
@@ -134,6 +134,7 @@ export default function Agent() {
       const data = (await res.json()) as { results?: VideoResult[]; error?: string };
       if (!res.ok || !data.results?.length) {
         say(data.error || "No matching songs found. Try the exact song + artist name.", "error");
+        showError("No matching songs found.");
         return;
       }
       setResults(data.results);
@@ -200,6 +201,7 @@ export default function Agent() {
       }
       if (data.duplicate || res.status === 409) {
         setAdded((prev) => new Set(prev).add(v.videoId));
+        showError("Already in Wavvy — this song can't be added twice.");
         say(
           data.existing
             ? `Already in Wavvy — “${data.existing.title}” by ${data.existing.artist} is already added, so it can't be added twice.`
@@ -211,6 +213,7 @@ export default function Agent() {
       }
       if (!res.ok || !data.request) {
         say(data.error || "Could not add that song. Please try again.", "error");
+        showError(data.error || "Could not add that song. Please try again.");
         return;
       }
       if (data.request.status === "approved") {
@@ -218,11 +221,14 @@ export default function Agent() {
         addRequestedTrack(data.request);
         setAdded((prev) => new Set(prev).add(v.videoId));
         say("Added to Wavvy — find it in Trending.", "ok");
+        showNotice(`Added to Wavvy — ${data.request.title}`);
       } else {
         say(`Not added — ${data.request.reason} Pick a song instead.`, "error");
+        showError("Not added — that does not look like a song.");
       }
     } catch {
       say("Could not reach the server. Please try again.", "error");
+      showError("Could not reach the server. Please try again.");
     } finally {
       setAdding(null);
     }

@@ -12,7 +12,7 @@ const THEMES = [
 const inputCls = "w-full rounded-2xl border border-[#2c4f73] bg-[#0a1f3a] px-3.5 py-3 text-[15px] text-white placeholder:text-[#7f97b5] hover:border-[#7fb6d4] focus:border-[#7fb6d4] focus:outline-none";
 
 export default function Page() {
-  const { user, setUser, showNotice } = useLibrary();
+  const { user, setUser, showNotice, showError } = useLibrary();
   const [name, setName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -24,6 +24,7 @@ export default function Page() {
   const applyTheme = (id: string) => {
     setTheme(id); document.documentElement.setAttribute("data-theme", id);
     try { localStorage.setItem("wavvy-theme", id); } catch {}
+    showNotice("Theme updated");
   };
   if (!user) return (
     <AppShell><section className="pt-4">
@@ -37,18 +38,18 @@ export default function Page() {
     try {
       const res = await fetch("/api/auth/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error || "Could not save."); return; }
+      if (!res.ok) { setError(data.error || "Could not save."); showError(data.error || "Could not save."); return; }
       setUser(data.user); showNotice("Name updated");
-    } catch { setError("Could not reach the server."); } finally { setBusy(false); }
+    } catch { setError("Could not reach the server."); showError("Could not reach the server."); } finally { setBusy(false); }
   };
   const savePassword = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError("");
     try {
       const res = await fetch("/api/auth/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword, newPassword }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error || "Could not change password."); return; }
+      if (!res.ok) { setError(data.error || "Could not change password."); showError(data.error || "Could not change password."); return; }
       setCurrentPassword(""); setNewPassword(""); showNotice("Password changed");
-    } catch { setError("Could not reach the server."); } finally { setBusy(false); }
+    } catch { setError("Could not reach the server."); showError("Could not reach the server."); } finally { setBusy(false); }
   };
   return (
     <AppShell><section className="max-w-xl pt-2 sm:pt-4">

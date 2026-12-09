@@ -66,7 +66,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const player = usePlayer();
   const lib = useLibrary();
-  const { tracks, track, artists, user, setUser, myPlaylists, setMyPlaylists, liked, toggleLike, notice, showNotice, createPlaylist, menuTrack, setMenuTrack, toggle, playTrack } = lib;
+  const { tracks, track, artists, user, setUser, myPlaylists, setMyPlaylists, liked, toggleLike, showNotice, createPlaylist, menuTrack, setMenuTrack, toggle, playTrack } = lib;
   const { playing, time, duration, volume, muted, shuffle, repeat } = player;
   const { setVolume, setMuted, setShuffle, setRepeat } = player;
   const [theme, setTheme] = useState("blue");
@@ -545,15 +545,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </div>
-
-      {notice && (
-        <div
-          className="fixed bottom-48 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-bold text-white lg:bottom-32"
-          style={{ background: "var(--accent)" }}
-        >
-          {notice}
-        </div>
-      )}
 
       {/* ---------- Floating pill bottom nav (mobile / tablet) ---------- */}
       <nav

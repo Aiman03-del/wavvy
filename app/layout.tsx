@@ -5,6 +5,7 @@ import PlayerProvider from "@/components/PlayerProvider";
 import LoadingScreen from "@/components/LoadingScreen";
 import LibraryProvider from "@/components/Library";
 import PwaRegister from "@/components/PwaRegister";
+import ToastProvider from "@/components/Toast";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -94,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${inter.variable} ${fraunces.variable} antialiased`}>
         <LoadingScreen />
-        <PlayerProvider><LibraryProvider>{children}</LibraryProvider></PlayerProvider>
+        <ToastProvider><PlayerProvider><LibraryProvider>{children}</LibraryProvider></PlayerProvider></ToastProvider>
         <PwaRegister />
       </body>
     </html>

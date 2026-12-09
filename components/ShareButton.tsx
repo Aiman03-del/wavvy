@@ -29,7 +29,7 @@ export default function ShareButton({
   className?: string;
   iconClassName?: string;
 }) {
-  const { showNotice } = useLibrary();
+  const { showNotice, showError } = useLibrary();
   const [copied, setCopied] = useState(false);
   const label = track ? `Share ${track.title}` : `Share ${title || "this page"}`;
 
@@ -47,7 +47,7 @@ export default function ShareButton({
       showNotice("Link copied — share it anywhere");
       setTimeout(() => setCopied(false), 2000);
     } else if (result === "failed") {
-      showNotice("Could not copy the link");
+      showError("Could not copy the link");
     }
   };
 
