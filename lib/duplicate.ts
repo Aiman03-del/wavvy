@@ -22,9 +22,12 @@ const TITLE_NOISE = new Set([
 const stripAccents = (s: string) =>
   s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
 
+/** Collapse doubled letters so spelling variants match: Chirkut = Chirkutt. */
+const collapseDoubles = (s: string) => s.replace(/([a-z])\1+/g, "$1");
+
 /** Artist identity: canonical key, collaborator order ignored. */
 export function artistDupKey(artist: string): string {
-  return artistKey(artist || "")
+  return collapseDoubles(artistKey(artist || ""))
     .split(/\s+and\s+|\s*&\s*|,\s*/)
     .map((p) => p.trim())
     .filter(Boolean)
@@ -59,7 +62,7 @@ export function titleDupKey(title: string, artist = ""): string {
     .filter((w) => w && !TITLE_NOISE.has(w))
     // Leading track numbers: "01 tum hi ho".
     .filter((w, i) => !(i === 0 && /^\d{1,3}$/.test(w)));
-  return words.join(" ").trim();
+  return collapseDoubles(words.join(" ").trim());
 }
 
 /** Full duplicate key for a song. Empty when title/artist unknown. */
