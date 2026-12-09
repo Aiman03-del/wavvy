@@ -16,7 +16,14 @@ export async function POST(req: Request) {
   if (!password || password.length < 6) {
     return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });
   }
-  const users = await readUsers();
+  // Blob is eventually consistent: a just-registered user may not show in
+  // the first read, which allowed duplicate emails and overwrote the list.
+  // Re-read after a short delay and merge before checking/writing.
+  const first = await readUsers();
+  await new Promise((r) => setTimeout(r, 1500));
+  const second = await readUsers();
+  const byId = new Map([...first, ...second].map((u) => [u.id, u]));
+  const users = [...byId.values()];
   if (users.some((u) => u.email === cleanEmail)) {
     return NextResponse.json({ error: "An account with this email already exists. Log in instead." }, { status: 409 });
   }
