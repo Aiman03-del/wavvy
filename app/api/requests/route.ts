@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { judgeSong, type SongRequest, type VideoResult } from "@/lib/agent";
 import { isAdmin } from "@/lib/server/auth";
 import { readJson, readTracks, writeJson } from "@/lib/server/store";
@@ -6,6 +6,7 @@ import { duplicateResponse, findDuplicate } from "@/lib/server/duplicate";
 import { canonicalArtist, cleanArtistName, isLabelName } from "@/lib/artistName";
 import { classifyWithAi } from "@/lib/server/ai";
 import { getCurrentUser } from "@/lib/server/users";
+import { ensureArtistPhoto } from "@/lib/server/artistPhotoFetch";
 
 export const dynamic = "force-dynamic";
 
@@ -135,6 +136,9 @@ export async function POST(req: Request) {
   }
   all.unshift(request);
   await writeJson(PATH, all.slice(0, 500));
+  // New artist profile? Fetch their real portrait in the background.
+  if (request.status === "approved" && request.artist)
+    after(() => ensureArtistPhoto(request.artist!));
   return NextResponse.json({ request }, { status: 201 });
 }
 
@@ -195,6 +199,8 @@ export async function PATCH(req: Request) {
   if (typeof body.mood === "string") item.mood = body.mood.slice(0, 30) || undefined;
   if (typeof body.lyrics === "string") item.lyrics = body.lyrics.slice(0, 20000) || undefined;
   await writeJson(PATH, all);
+  if (item.status === "approved" && item.artist)
+    after(() => ensureArtistPhoto(item.artist!));
   return NextResponse.json({ request: item });
 }
 

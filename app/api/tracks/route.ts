@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { del } from "@vercel/blob";
 import { isAdmin } from "@/lib/server/auth";
 import { readJson, readTracks, writeTracks } from "@/lib/server/store";
@@ -7,6 +7,7 @@ import type { SongRequest } from "@/lib/agent";
 import type { StoredTrack } from "@/lib/db";
 import { canonicalArtist } from "@/lib/artistName";
 import { getCurrentUser } from "@/lib/server/users";
+import { ensureArtistPhoto } from "@/lib/server/artistPhotoFetch";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
   if (dup) return duplicateResponse(dup);
   tracks.unshift(track);
   await writeTracks(tracks);
+  after(() => ensureArtistPhoto(track.artist));
   return NextResponse.json({ track }, { status: 201 });
 }
 
@@ -97,6 +99,7 @@ export async function PATCH(req: Request) {
     track.lyricTimes = parsed.lyricTimes;
   }
   await writeTracks(tracks);
+  after(() => ensureArtistPhoto(track.artist));
   return NextResponse.json({ track });
 }
 

@@ -76,8 +76,23 @@ export const ARTIST_PHOTOS: Record<string, string> = {
   // admin sets a photo URL in /admin/artists.
 };
 
-/** Admin overrides from Blob, keyed by artist slug. */
-export type ArtistPhotoOverrides = Record<string, { name: string; photo: string }>;
+/**
+ * Photo overrides from Blob, keyed by artist slug. Entries are either
+ * admin-set (win over everything; empty photo = locked initials) or
+ * auto-fetched real portraits (source recorded; miss = checked, none
+ * found yet, retried after 30 days). See lib/server/artistPhotoFetch.ts.
+ */
+export type ArtistPhotoOverrides = Record<
+  string,
+  {
+    name: string;
+    photo: string;
+    source?: string;
+    auto?: boolean;
+    miss?: boolean;
+    checkedAt?: number;
+  }
+>;
 
 /** Effective photo for an artist: admin override first, then the seed. */
 export function artistPhoto(
