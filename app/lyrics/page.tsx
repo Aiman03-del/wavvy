@@ -13,7 +13,7 @@ export default function Page() {
           Lyrics
         </h1>
         <p data-fade className="mt-1 text-sm text-[#a8bed8]">
-          Lines highlight as they are sung. Tap any line to jump to that part.
+          Lines highlight as they are sung. Tap any line to jump to that part. Play any song on Wavvy and follow along here — logged-out visitors see a preview, and a free account unlocks full lyrics.
         </p>
         <div data-reveal className="mt-6 pb-10">
           <LyricsPanel />

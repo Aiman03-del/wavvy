@@ -13,7 +13,8 @@ export default function Page() {
         </h1>
         <p data-fade className="mt-1 text-sm text-[#a8bed8]">
           Tell the agent a song and artist — it finds matches, you pick one, and real songs
-          are added automatically.
+          are added automatically. Bangla, Hindi, Pakistani, English or K-pop: if it is a
+          real song, Wavvy AI checks it, finds the true artist, and puts it in Trending.
         </p>
         <div data-reveal className="mt-6 pb-10">
           <Agent />

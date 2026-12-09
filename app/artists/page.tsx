@@ -17,7 +17,7 @@ export default function Page() {
           Artists
         </h1>
         <p data-fade className="mt-1 text-sm text-[#a8bed8]">
-          Every singer on Wavvy gets a profile automatically.
+          Every singer on Wavvy gets a profile automatically — from Bangla bands like Warfaze, Nemesis, Artcell and Aurthohin to Coke Studio Bangla, Arijit Singh and global stars. Open a profile to play their songs, or follow them to keep them in your library.
         </p>
         <div data-reveal className="mt-6 grid grid-cols-2 gap-2 pb-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {artists.map((a) => {

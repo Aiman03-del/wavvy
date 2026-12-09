@@ -84,7 +84,21 @@ function TrendingInner() {
 export default function Page() {
   return (
     <AppShell>
-      <Suspense>
+      <Suspense
+        fallback={
+          <section className="pt-2 sm:pt-4">
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+              Trending now
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#a8bed8]">
+              The most played tracks on Wavvy this week — Bangla band hits from
+              Warfaze, Nemesis and Artcell, Coke Studio Bangla favourites, Hindi
+              and Pakistani chart songs, and global trending tracks. Search by
+              song or artist, filter by mood, and play free with synced lyrics.
+            </p>
+          </section>
+        }
+      >
         <TrendingInner />
       </Suspense>
     </AppShell>
