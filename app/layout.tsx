@@ -49,7 +49,12 @@ export const metadata: Metadata = {
   },
   keywords: ["Wavvy", "music streaming", "Bangla songs", "trending songs", "playlists", "lyrics"],
   robots: { index: true, follow: true },
-  verification: { google: "5UT-1hQTi8hId3QJxuQFC2GxT-s0Ces5f5X93cnP7n8" },
+  verification: {
+    google: [
+      "5UT-1hQTi8hId3QJxuQFC2GxT-s0Ces5f5X93cnP7n8",
+      "NRbOvLcr4B-AFUbVTvXn1vcSLae3s6NClXbNUHFL4ZY",
+    ],
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Wavvy" },
   icons: {
