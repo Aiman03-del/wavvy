@@ -1,5 +1,5 @@
 import type { Track } from "@/lib/tracks";
-import { artistSlug } from "@/lib/artistName";
+import { artistSlug, splitArtists } from "@/lib/artistName";
 
 export type Recommendation = { track: Track; reason: string };
 
@@ -27,13 +27,13 @@ export function recommend(
     if (!t) return;
     played.add(String(t.id));
     const w = Math.max(1, 6 - Math.floor(i / 10)); // recent plays count more
-    artistScore.set(artistSlug(t.artist), (artistScore.get(artistSlug(t.artist)) || 0) + w * 2);
+    splitArtists(t.artist).forEach((n) => artistScore.set(artistSlug(n), (artistScore.get(artistSlug(n)) || 0) + w * 2));
     moodScore.set(t.mood, (moodScore.get(t.mood) || 0) + w);
   });
   liked.forEach((id) => {
     const t = byId.get(String(id));
     if (!t) return;
-    artistScore.set(artistSlug(t.artist), (artistScore.get(artistSlug(t.artist)) || 0) + 6);
+    splitArtists(t.artist).forEach((n) => artistScore.set(artistSlug(n), (artistScore.get(artistSlug(n)) || 0) + 6));
     moodScore.set(t.mood, (moodScore.get(t.mood) || 0) + 3);
   });
   follows.forEach((slug) => artistScore.set(slug, (artistScore.get(slug) || 0) + 8));
@@ -46,12 +46,14 @@ export function recommend(
   const topMood = [...moodScore.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   return tracks
     .map((track, idx) => {
-      const a = artistScore.get(artistSlug(track.artist)) || 0;
+      const singers = splitArtists(track.artist);
+      const a = Math.max(0, ...singers.map((n) => artistScore.get(artistSlug(n)) || 0));
+      const matched = singers.find((n) => (artistScore.get(artistSlug(n)) || 0) === a) || track.artist;
       const m = moodScore.get(track.mood) || 0;
       const score = a * 2 + m + (played.has(String(track.id)) ? -4 : 2) - idx * 0.01;
       const reason =
-        a >= 8 ? `Because you listen to ${track.artist}`
-        : follows.has(artistSlug(track.artist)) ? `From ${track.artist}, who you follow`
+        a >= 8 ? `Because you listen to ${matched}`
+        : singers.some((n) => follows.has(artistSlug(n))) ? `From ${singers.find((n) => follows.has(artistSlug(n)))}, who you follow`
         : track.mood === topMood ? `More ${track.mood.toLowerCase()} songs for you`
         : "Picked for your taste";
       return { track, reason, score };
@@ -99,25 +101,31 @@ export function forYouPlaylist(
   const artistScore = new Map<string, number>();
   const moodScore = new Map<string, number>();
   const seedByArtist = new Map<string, Track>();
+  const nameBySlug = new Map<string, string>();
   const seedByMood = new Map<string, Track>();
   seeds.forEach((s, i) => {
     const w = 5 - i; // newest seed counts most
-    const slug = artistSlug(s.artist);
-    artistScore.set(slug, (artistScore.get(slug) || 0) + w * 3);
+    splitArtists(s.artist).forEach((n) => {
+      const slug = artistSlug(n);
+      artistScore.set(slug, (artistScore.get(slug) || 0) + w * 3);
+      if (!seedByArtist.has(slug)) seedByArtist.set(slug, s);
+      if (!nameBySlug.has(slug)) nameBySlug.set(slug, n);
+    });
     moodScore.set(s.mood, (moodScore.get(s.mood) || 0) + w * 2);
-    if (!seedByArtist.has(slug)) seedByArtist.set(slug, s);
     if (!seedByMood.has(s.mood)) seedByMood.set(s.mood, s);
   });
   const seedIds = new Set(seeds.map((s) => String(s.id)));
   const picks = tracks
     .filter((t) => !seedIds.has(String(t.id)))
     .map((track, idx) => {
-      const a = artistScore.get(artistSlug(track.artist)) || 0;
+      const singers = splitArtists(track.artist);
+      const a = Math.max(0, ...singers.map((n) => artistScore.get(artistSlug(n)) || 0));
+      const matched = singers.find((n) => (artistScore.get(artistSlug(n)) || 0) === a) || track.artist;
       const m = moodScore.get(track.mood) || 0;
       const score = a + m - idx * 0.01;
       const reason =
         a > 0
-          ? `More from ${track.artist} — like “${seedByArtist.get(artistSlug(track.artist))?.title}”`
+          ? `More from ${matched} — like “${seedByArtist.get(artistSlug(matched))?.title}”`
           : m > 0
             ? `${track.mood} like “${seedByMood.get(track.mood)?.title}”`
             : "A fresh pick beside your recent songs";
@@ -132,6 +140,6 @@ export function forYouPlaylist(
     seeds,
     picks,
     topMoods: top(moodScore, (k) => k),
-    topArtists: top(artistScore, (slug) => seedByArtist.get(slug)?.artist || slug),
+    topArtists: top(artistScore, (slug) => nameBySlug.get(slug) || slug),
   };
 }

@@ -9,7 +9,8 @@ import LyricsPanel from "@/components/LyricsPanel";
 import TrackRow from "@/components/TrackRow";
 import { PlaylistMenu, fmt, useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
-import { slugify } from "@/lib/artists";
+import ArtistLinks from "@/components/ArtistLinks";
+import { artistSlugs } from "@/lib/artistName";
 import { songSlug } from "@/lib/seo";
 
 /**
@@ -39,10 +40,14 @@ export default function SongShareClient({ slug, title, artist, thumbnail }: {
     if (track) ensureLyrics(track);
   }, [track, ensureLyrics]);
 
+  // Related = songs sharing ANY singer on the credit (a duet relates to
+  // both singers' solo songs), then same-mood songs.
+  const sharesSinger = (t: (typeof tracks)[number]) =>
+    track ? artistSlugs(t.artist).some((slug) => artistSlugs(track.artist).includes(slug)) : false;
   const related = track
     ? [
-        ...tracks.filter((t) => t.id !== track.id && slugify(t.artist) === slugify(track.artist)),
-        ...tracks.filter((t) => t.id !== track.id && slugify(t.artist) !== slugify(track.artist) && t.mood === track.mood),
+        ...tracks.filter((t) => t.id !== track.id && sharesSinger(t)),
+        ...tracks.filter((t) => t.id !== track.id && !sharesSinger(t) && t.mood === track.mood),
       ].slice(0, 6)
     : [];
   const bigCover = (track?.cover || thumbnail || "").replace("mqdefault", "hqdefault");
@@ -75,9 +80,7 @@ export default function SongShareClient({ slug, title, artist, thumbnail }: {
             </h1>
             <p className="mt-3 text-base text-[color:var(--muted)]">
               by{" "}
-              <Link href={`/artist/${slugify(artist)}`} className="font-semibold text-white underline-offset-4 hover:underline">
-                {artist}
-              </Link>
+              <ArtistLinks credit={artist} linkClassName="font-semibold text-white underline-offset-4 hover:underline" />
               {track?.album ? ` · ${track.album}` : ""}
             </p>
             {track?.durationSec ? (

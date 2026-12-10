@@ -1,4 +1,4 @@
-import { artistSlug } from "@/lib/artistName";
+import { artistSlug, splitArtists } from "@/lib/artistName";
 import { ARTIST_PHOTOS, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 import { readJson, writeJson } from "@/lib/server/store";
 
@@ -211,7 +211,7 @@ export async function ensureArtistPhotos(
   limit = 8
 ): Promise<{ photos: ArtistPhotoOverrides; added: string[]; missed: string[] }> {
   const photos: ArtistPhotoOverrides = await readJson<ArtistPhotoOverrides>(PATH, {}).catch((): ArtistPhotoOverrides => ({}));
-  const missing = [...new Map(names.map((n) => [artistSlug(n), n])).values()]
+  const missing = [...new Map(names.flatMap((n) => splitArtists(n)).map((n) => [artistSlug(n), n])).values()]
     .filter((n) => n && n !== "Unknown Artist" && needsPhoto(n, photos))
     .slice(0, limit);
   if (!missing.length) return { photos, added: [], missed: [] };
@@ -248,5 +248,7 @@ export async function ensureArtistPhotos(
 
 export async function ensureArtistPhoto(name: string): Promise<void> {
   if (!name) return;
-  await ensureArtistPhotos([name], 1).catch(() => {});
+  // Duet credit: fetch a portrait for EACH singer, not the combined name.
+  const names = splitArtists(name);
+  await ensureArtistPhotos(names, Math.max(1, names.length)).catch(() => {});
 }

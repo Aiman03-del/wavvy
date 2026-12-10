@@ -14,6 +14,8 @@
  * falling back.
  */
 
+import { splitArtists } from "@/lib/artistName";
+
 export type AiVerdict = {
   isSong: boolean;
   artist: string;
@@ -96,6 +98,7 @@ export async function classifyWithAi(input: {
     "Rules:",
     "- isSong: true only for an actual song/music track. Podcasts, gameplay, news, trailers, vlogs, tutorials, compilations, live streams = false.",
     "- artist: the REAL performing singer/band. NEVER a label or channel name (Saregama, T-Series, Zee Music, Sony Music, SVF, Chorki, Alpha-i, Eagle Music are labels, not artists). Extract the singer from the title or the search query. Coke Studio is a collective and may stay as artist.",
+    "- artist (duets/collaborations): list EVERY singer, joined with \" & \" — e.g. \"Arijit Singh & Shreya Ghoshal\". Never return only the first singer of a duet, and include featured singers the same way. Each name is a separate artist profile in the app.",
     "- cleanTitle: song name only, without (Official Video), label names, or cast lists.",
     "- reason: one short sentence.",
     "",
@@ -152,7 +155,12 @@ export async function classifyWithAi(input: {
       );
       return {
         isSong: parsed.isSong,
-        artist: typeof parsed.artist === "string" ? parsed.artist.trim().slice(0, 120) : "",
+        // Normalize any duet credit ("X, Y" / "X feat. Y") to "X & Y" so
+        // each singer gets their own profile — never a combined page.
+        artist:
+          typeof parsed.artist === "string" && parsed.artist.trim()
+            ? splitArtists(parsed.artist.trim().slice(0, 120)).join(" & ")
+            : "",
         mood: MOODS.includes(parsed.mood || "") ? (parsed.mood as string) : "Chill",
         cleanTitle:
           typeof parsed.cleanTitle === "string" && parsed.cleanTitle.trim()

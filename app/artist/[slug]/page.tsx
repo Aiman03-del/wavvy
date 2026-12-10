@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   BadgeCheck,
   ChevronLeft,
@@ -39,6 +39,7 @@ const fmt = (s: number) => {
 
 export default function ArtistPage() {
   const params = useParams<{ slug: string }>();
+  const router = useRouter();
   const [songs, setSongs] = useState<ArtistSong[] | null>(null);
   const [photoOverrides, setPhotoOverrides] = useState<ArtistPhotoOverrides>({});
   const [sort, setSort] = useState<SortKey>("latest");
@@ -68,6 +69,16 @@ export default function ArtistPage() {
     () => (songs ? buildArtists(songs, photoOverrides).find((a) => a.slug === params.slug) : undefined),
     [songs, params.slug, photoOverrides]
   );
+
+  // Old combined duet URLs (/artist/arijit-singh-and-shreya-ghoshal) no
+  // longer exist — send them to the first singer's own profile.
+  useEffect(() => {
+    if (!songs || artist) return;
+    const first = params.slug.split("-and-")[0];
+    if (first && first !== params.slug && buildArtists(songs).some((a) => a.slug === first)) {
+      router.replace(`/artist/${first}`);
+    }
+  }, [songs, artist, params.slug, router]);
 
   const playCounts = useMemo<Record<string, number>>(() => {
     try {

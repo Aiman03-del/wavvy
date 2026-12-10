@@ -1,7 +1,7 @@
 import type { Track } from "@/lib/tracks";
 import type { SongRequest } from "@/lib/agent";
 import { storedToTrack, type StoredTrack } from "@/lib/db";
-import { artistSlug, canonicalArtist } from "@/lib/artistName";
+import { artistSlug, canonicalArtist, splitArtists } from "@/lib/artistName";
 import { artistPhoto, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 
 export { artistSlug };
@@ -62,13 +62,18 @@ export function buildArtists(
   const map = new Map<string, ArtistProfile>();
   for (const song of songs) {
     // One profile per singer, however the name was spelled when added.
-    const slug = artistSlug(song.artist);
-    const existing = map.get(slug);
-    if (existing) {
-      existing.songs.push(song);
-      if (!existing.cover && song.cover) existing.cover = song.cover;
-    } else {
-      map.set(slug, { name: canonicalArtist({ artist: song.artist }), slug, cover: song.cover, photo: artistPhoto(song.artist, photoOverrides), songs: [song] });
+    // A duet credit ("Arijit Singh & Shreya Ghoshal") is not its own
+    // artist: the song goes on EACH singer's profile.
+    for (const name of splitArtists(song.artist)) {
+      const slug = artistSlug(name);
+      const existing = map.get(slug);
+      if (existing) {
+        if (!existing.songs.some((s) => String(s.id) === String(song.id))) existing.songs.push(song);
+        if (!existing.cover && song.cover) existing.cover = song.cover;
+        if (!existing.photo) existing.photo = artistPhoto(name, photoOverrides);
+      } else {
+        map.set(slug, { name, slug, cover: song.cover, photo: artistPhoto(name, photoOverrides), songs: [song] });
+      }
     }
   }
   return [...map.values()];

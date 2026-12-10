@@ -93,16 +93,24 @@ const titleCase = (s: string) =>
 export function cleanArtistName(raw: string): string {
   const original = (raw || "").trim();
   if (!original) return "";
-  const alias =
-    ALIASES[original.toLowerCase()] || ALIASES[artistKey(original)];
+  // A collaboration credit must keep every singer — an alias for just the
+  // first name ("Tahsan feat. X") must not swallow the rest.
+  const isCollab = /&|,|\b(?:feat\.?|ft\.?|featuring|and)\b|\sx\s/i.test(original);
+  const alias = isCollab
+    ? ALIASES[original.toLowerCase()]
+    : ALIASES[original.toLowerCase()] || ALIASES[artistKey(original)];
   if (alias) return alias;
 
   let s = original
     .replace(/\s+and\s+\d+\s+more\s*$/i, "")
     .replace(/\s*[-–—]\s*topic\s*$/i, "")
     .replace(/vevo\s*$/i, "")
-    .replace(/\b(feat\.?|ft\.?|featuring)\b.*$/i, "")
+    // Keep the featured singer in the credit ("X feat. Y") — splitArtists
+    // gives each singer their own profile; only normalize the marker.
+    .replace(/\(\s*(?:feat|ft|featuring)\.?\s+/i, "feat. ")
+    .replace(/\b(?:feat|ft|featuring)\.?\s+/i, "feat. ")
     .replace(/\((official|music|audio|video)[^)]*\)/gi, "")
+    .replace(/[)\s]+$/g, "")
     .trim();
   // Drop trailing decoration words: "Arijit Singh Official", "X Music"
   // (but keep them when they are the whole name, e.g. "Coke Studio Bangla").
@@ -114,13 +122,15 @@ export function cleanArtistName(raw: string): string {
     words.pop();
   }
   s = words.join(" ").replace(/[|•·\-–—,\s]+$/g, "").trim();
-  const alias2 = ALIASES[s.toLowerCase()] || ALIASES[artistKey(s)];
+  const alias2 = isCollab
+    ? ALIASES[s.toLowerCase()]
+    : ALIASES[s.toLowerCase()] || ALIASES[artistKey(s)];
   if (alias2) return alias2;
   // ALL-CAPS / uneven channel names ("IMRAN MAHMUDUL", "Imran mahmudul")
   // become normal case.
   if (/^[A-Za-z\u00C0-\u00FF' .-]+$/.test(s) && (s === s.toUpperCase() || /\s[a-z]/.test(s)))
     s = titleCase(s.toLowerCase());
-  return s;
+  return s.replace(/\bFeat\.\s/g, "feat. ");
 }
 
 export const isLabelName = (name: string) => {
@@ -231,4 +241,65 @@ export function canonicalArtist(opts: {
 /** Slug for the canonical profile URL — same singer, same slug. */
 export function artistSlug(name: string): string {
   return artistKey(name).replace(/\s+/g, "-") || "artist";
+}
+
+/**
+ * Act names that contain a separator but are ONE artist, never split.
+ * (Keys are artistKey() forms: "&" already became "and", commas dropped.)
+ */
+const PROTECTED_ACTS = new Set([
+  "earth wind and fire",
+  "simon and garfunkel",
+  "hall and oates",
+  "coke studio bangla",
+]);
+
+/**
+ * Split a song credit into the individual singers.
+ *
+ * "Arijit Singh & Shreya Ghoshal" is not a third artist — it is Arijit
+ * Singh and Shreya Ghoshal, and the song belongs on BOTH profiles.
+ * The credit string itself stays as the display name on the song;
+ * profiles, counts, follows and recommendations use this split.
+ */
+export function splitArtists(credit: string): string[] {
+  const raw = (credit || "").trim();
+  if (!raw) return [];
+  if (PROTECTED_ACTS.has(artistKey(raw))) return [cleanArtistName(raw)];
+  const rawParts = raw
+    .replace(/\(\s*(?:feat|ft|featuring)\.?\s+/gi, " & ")
+    .replace(/\b(?:feat|ft|featuring)\.?\s+/gi, " & ")
+    .split(/\s*(?:&|,|\+|\bvs\.?\b|\band\b|\sx\s)\s*/i)
+    .map((p) => p.replace(/[()]+/g, " ").trim())
+    .filter(Boolean);
+  // "Florence and the Machine" is one act — a part starting with "the"
+  // belongs to the name before it, it is not a second singer.
+  const merged: string[] = [];
+  for (const p of rawParts) {
+    if (/^the\s/i.test(p) && merged.length) merged[merged.length - 1] += ` and ${p}`;
+    else merged.push(p);
+  }
+  const parts = merged
+    .map((p) => cleanArtistName(p))
+    .filter((p) => p && !isLabelName(p));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of parts) {
+    const slug = artistSlug(p);
+    if (!seen.has(slug)) {
+      seen.add(slug);
+      out.push(p);
+    }
+  }
+  return out.length ? out : [cleanArtistName(raw) || "Unknown Artist"];
+}
+
+/** Slugs of every singer on a credit — for profile/follow matching. */
+export function artistSlugs(credit: string): string[] {
+  return splitArtists(credit).map(artistSlug);
+}
+
+/** First singer on a credit — the profile a song's artist link opens. */
+export function primaryArtist(credit: string): string {
+  return splitArtists(credit)[0] || "Unknown Artist";
 }

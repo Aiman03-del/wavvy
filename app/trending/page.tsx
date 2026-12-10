@@ -15,7 +15,7 @@ import SortSelect from "@/components/SortSelect";
 import TrackRow, { SongActions, TrackTableHead } from "@/components/TrackRow";
 import { useLibrary } from "@/components/Library";
 import { usePlayer } from "@/components/PlayerProvider";
-import { slugify } from "@/lib/artists";
+import ArtistLinks from "@/components/ArtistLinks";
 import { matchesSearch } from "@/lib/search";
 import type { Track } from "@/lib/tracks";
 import { songPath } from "@/lib/seo";
@@ -84,9 +84,7 @@ function FeaturedCard({ t, rank, list, big = false }: { t: Track; rank: number; 
           <h3 className={`mt-1 break-words font-display font-semibold leading-snug text-white ${big ? "text-2xl sm:text-3xl" : "text-xl"}`}>
             <Link prefetch={false} href={songPath(t)} className="hover:underline">{t.title}</Link>
           </h3>
-          <Link href={`/artist/${slugify(t.artist)}`} className="mt-0.5 block break-words text-sm text-[color:var(--muted)] hover:text-white hover:underline">
-            {t.artist}
-          </Link>
+          <ArtistLinks credit={t.artist} className="mt-0.5 block break-words text-sm text-[color:var(--muted)]" linkClassName="hover:text-white hover:underline" />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-[13px] tabular-nums text-[color:var(--muted)]">{t.plays}</span>
             <SongActions t={t} />

@@ -1,7 +1,7 @@
 import { readTracks, readJson } from "@/lib/server/store";
 import { readPlaylists } from "@/lib/server/users";
 import type { SongRequest } from "@/lib/agent";
-import { canonicalArtist, artistSlug } from "@/lib/artistName";
+import { canonicalArtist, artistSlug, splitArtists, primaryArtist } from "@/lib/artistName";
 import { artistPhoto, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 import { songSlug } from "@/lib/seo";
 
@@ -28,7 +28,7 @@ export async function getCatalogSongs(): Promise<CatalogSong[]> {
     const artist = r.artist || canonicalArtist({ channel: r.channel, title: r.title, query: r.query });
     songs.push({
       slug: songSlug(r.title, `yt-${r.videoId}`),
-      title: r.title, artist, artistSlug: artistSlug(artist),
+      title: r.title, artist, artistSlug: artistSlug(primaryArtist(artist)),
       thumbnail: r.thumbnail?.replace(/mqdefault\.jpg$/, "hqdefault.jpg"),
       mood: r.mood, durationSec: r.duration, createdAt: r.createdAt || 0,
     });
@@ -37,7 +37,7 @@ export async function getCatalogSongs(): Promise<CatalogSong[]> {
     const artist = canonicalArtist({ artist: t.artist, title: t.title });
     songs.push({
       slug: songSlug(t.title, t.id),
-      title: t.title, artist, artistSlug: artistSlug(artist),
+      title: t.title, artist, artistSlug: artistSlug(primaryArtist(artist)),
       thumbnail: t.coverUrl, mood: t.mood, createdAt: t.createdAt || 0,
     });
   }
@@ -57,9 +57,17 @@ export async function getCatalogArtists(): Promise<CatalogArtist[]> {
   ]);
   const map = new Map<string, CatalogArtist>();
   for (const s of songs) {
-    const ex = map.get(s.artistSlug);
-    if (ex) { ex.count++; if (!ex.cover && s.thumbnail) ex.cover = s.thumbnail; }
-    else map.set(s.artistSlug, { name: s.artist, slug: s.artistSlug, photo: artistPhoto(s.artist, overrides), cover: s.thumbnail, count: 1 });
+    // Duet = one catalog artist per singer (sitemap/photo backfill),
+    // never a combined "A & B" page.
+    for (const name of splitArtists(s.artist)) {
+      const slug = artistSlug(name);
+      const ex = map.get(slug);
+      if (ex) {
+        ex.count++;
+        if (!ex.cover && s.thumbnail) ex.cover = s.thumbnail;
+        if (!ex.photo) ex.photo = artistPhoto(name, overrides);
+      } else map.set(slug, { name, slug, photo: artistPhoto(name, overrides), cover: s.thumbnail, count: 1 });
+    }
   }
   return [...map.values()].sort((a, b) => b.count - a.count);
 }

@@ -21,7 +21,7 @@ import { Plus } from "lucide-react";
 import { lyricStart, type Track } from "@/lib/tracks";
 import type { SongRequest } from "@/lib/agent";
 import { parseLyrics, storedToTrack, type StoredTrack } from "@/lib/db";
-import { canonicalArtist, artistSlug } from "@/lib/artistName";
+import { canonicalArtist, artistSlug, splitArtists } from "@/lib/artistName";
 import { artistPhoto, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 import { usePlayer } from "@/components/PlayerProvider";
 import { useToast } from "@/components/Toast";
@@ -268,17 +268,24 @@ export default function LibraryProvider({ children }: { children: React.ReactNod
   const artists = useMemo<ArtistCard[]>(() => {
     const seen = new Map<string, ArtistCard>();
     tracks.forEach((t) => {
-      const slug = artistSlug(t.artist);
-      const existing = seen.get(slug);
-      if (existing) existing.count += 1;
-      else
-        seen.set(slug, {
-          name: canonicalArtist({ artist: t.artist }),
-          cover: t.cover,
-          photo: artistPhoto(t.artist, photoOverrides),
-          gradient: t.gradient,
-          count: 1,
-        });
+      // Duet credit = one card per singer, song counted for each —
+      // never a combined "A & B" artist card.
+      splitArtists(t.artist).forEach((name) => {
+        const slug = artistSlug(name);
+        const existing = seen.get(slug);
+        if (existing) {
+          existing.count += 1;
+          if (!existing.photo) existing.photo = artistPhoto(name, photoOverrides);
+          if (!existing.cover && t.cover) existing.cover = t.cover;
+        } else
+          seen.set(slug, {
+            name,
+            cover: t.cover,
+            photo: artistPhoto(name, photoOverrides),
+            gradient: t.gradient,
+            count: 1,
+          });
+      });
     });
     return [...seen.values()];
   }, [tracks, photoOverrides]);

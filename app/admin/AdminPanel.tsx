@@ -22,6 +22,7 @@ import type { SongRequest } from "@/lib/agent";
 import Logo from "@/components/Logo";
 import Link from "next/link";
 import { slugify } from "@/lib/artists";
+import { splitArtists } from "@/lib/artistName";
 import { smallThumb } from "@/lib/thumb";
 import { artistPhoto, type ArtistPhotoOverrides } from "@/lib/artistPhotos";
 import ArtistPhoto from "@/components/ArtistPhoto";
@@ -466,7 +467,7 @@ type AdminUser = AdminUserT;
             { label: "Songs", href: "/admin/songs", value: songs.length + requests.filter((r) => r.status === "approved").length, sub: `${songs.length} uploaded · ${requests.filter((r) => r.status === "approved").length} requested` },
             { label: "Users", href: "/admin/users", value: users.length, sub: "registered accounts" },
             { label: "Requests", href: "/admin/requests", value: requests.length, sub: `${requests.filter((r) => r.status === "rejected").length} rejected` },
-            { label: "Artists", href: "/admin/artists", value: new Set([...songs.map((x) => x.artist), ...requests.map((x) => x.artist || x.channel)]).size, sub: "unique artists" },
+            { label: "Artists", href: "/admin/artists", value: new Set([...songs.flatMap((x) => splitArtists(x.artist)), ...requests.flatMap((x) => splitArtists(x.artist || x.channel))]).size, sub: "unique artists" },
           ].map((stat) => (
             <Link key={stat.label} href={stat.href} prefetch className="group rounded-xl border border-[color:var(--border)] bg-[var(--panel)] p-5 transition-colors hover:border-[color:var(--accent)] hover:bg-[var(--surface-hover)]">
               <p className="text-xs font-bold uppercase tracking-wide text-[color:var(--muted)] group-hover:text-white">{stat.label} →</p>
@@ -830,8 +831,9 @@ type AdminUser = AdminUserT;
         <p className="mt-1 text-sm text-[color:var(--muted)]">Every artist in the library, with their song count. The photo is the artist&apos;s own portrait (Wikipedia by default) — paste a different image URL to override it, save an empty field for the initials avatar, or Reset to go back to the default.</p>
         {(() => {
           const counts = new Map<string, number>();
-          songs.forEach((x) => counts.set(x.artist, (counts.get(x.artist) || 0) + 1));
-          requests.filter((r) => r.status === "approved").forEach((r) => { const a = r.artist || r.channel; counts.set(a, (counts.get(a) || 0) + 1); });
+          // One row per singer: a duet counts for each singer, no combined row.
+          songs.forEach((x) => splitArtists(x.artist).forEach((a) => counts.set(a, (counts.get(a) || 0) + 1)));
+          requests.filter((r) => r.status === "approved").forEach((r) => splitArtists(r.artist || r.channel).forEach((a) => counts.set(a, (counts.get(a) || 0) + 1)));
           const list = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
           if (!list.length) return <p className="mt-6 text-sm text-[color:var(--muted-2)]">No artists yet.</p>;
           return (
