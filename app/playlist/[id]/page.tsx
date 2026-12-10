@@ -161,7 +161,7 @@ export default function PlaylistPage() {
         <div className="absolute inset-0 bg-[var(--surface-2)]" />
                 <div className="relative px-4 pb-8 pt-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
-            <Link href="/" aria-label="Back to Wavvy" className="grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white">
+            <Link href="/" aria-label="Back to Wavvy" className="grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white">
               <ChevronLeft className="h-5 w-5" />
             </Link>
             <Logo markClass="h-8 w-12" textClass="text-[17px]" />
@@ -304,7 +304,7 @@ export default function PlaylistPage() {
                   onClick={() => (isCurrent ? toggle() : playAt(sorted, i))}
                   aria-label={`${isCurrent && playing ? "Pause" : "Play"} ${song.title}`}
                   title={isCurrent && playing ? "Pause" : "Play"}
-                  className="btn-press grid h-9 w-9 shrink-0 place-items-center justify-self-center rounded-full text-white"
+                  className="btn-press grid h-11 w-11 shrink-0 place-items-center justify-self-center rounded-full text-white"
                   style={{ background: "var(--accent)" }}
                 >
                   {isCurrent && playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}

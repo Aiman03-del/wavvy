@@ -26,7 +26,10 @@ export default function ArtistPhoto({
     <span
       className={`relative grid aspect-[3/4] place-items-center overflow-hidden rounded-sm bg-[var(--surface-3)] ${className}`}
     >
-      {show ? (
+      <span aria-hidden="true" className={`relative font-bold text-white/90 ${initialsClass}`}>
+        {artistInitials(name) || "♪"}
+      </span>
+      {show && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={photo}
@@ -35,12 +38,9 @@ export default function ArtistPhoto({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
+          onLoad={(e) => { if (e.currentTarget.naturalWidth < 8) setFailed(true); }}
           className="absolute inset-0 h-full w-full object-cover object-top"
         />
-      ) : (
-        <span className={`relative font-bold text-white ${initialsClass}`}>
-          {artistInitials(name)}
-        </span>
       )}
     </span>
   );

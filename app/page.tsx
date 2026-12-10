@@ -192,7 +192,7 @@ export default function Page() {
                   onClick={() => (isCurrent ? toggle() : playTrack(tracks, tracks.indexOf(t)))}
                   aria-label={`${isCurrent && player.playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
                   title={isCurrent && player.playing ? "Pause" : "Play"}
-                  className="btn-press grid h-9 w-9 shrink-0 place-items-center rounded-full text-white"
+                  className="btn-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
                   style={{ background: "var(--accent)" }}
                 >
                   {isCurrent && player.playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}

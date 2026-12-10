@@ -251,7 +251,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => { setSearchFocus(false); playTrack(songHits, i); }}
                 aria-label={`Play ${t.title} by ${t.artist}`}
                 title="Play"
-                className="btn-press grid h-8 w-8 shrink-0 place-items-center rounded-full text-white"
+                className="btn-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
                 style={{ background: "var(--accent)" }}
               >
                 <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
@@ -419,7 +419,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* ---------- Main ---------- */}
-      <main className="mx-auto w-full max-w-[1440px] px-4 pb-[200px] sm:px-6 lg:px-8 lg:pb-[160px]">
+      <main className="mx-auto w-full max-w-[1440px] px-4 pb-[236px] sm:px-6 lg:px-8 lg:pb-[160px]">
         {children}
       </main>
 
@@ -521,21 +521,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* ---------- Floating mini player (mobile / tablet) ---------- */}
-      <div className="fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 rounded-[26px] border border-[color:var(--border)] bg-[var(--surface-2)] px-3.5 pb-2.5 pt-3 shadow-[0_18px_40px_rgba(0,0,0,0.45)] lg:hidden">
-        <div className="flex items-center gap-3">
+      <div className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 rounded-[22px] border border-[color:var(--border)] bg-[var(--surface-2)] px-3 pb-1.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] lg:hidden">
+        <div className="flex items-center gap-2.5">
           <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} aria-label={`Open ${track.title}`} title="Open song" className="shrink-0">
-            <Cover track={track} className="aspect-video h-12 rounded-lg" letterClass="hidden" />
+            <Cover track={track} className="aspect-video h-10 rounded-lg" letterClass="hidden" />
           </Link>
           <Link prefetch={false} href={track.id !== "empty" ? songPath(track) : "/trending"} className="min-w-0 flex-1 text-left text-[15px] font-semibold leading-tight text-white">
             <MarqueeTitle key={track.id} text={track.title} />
           </Link>
           {playing && <EqBars className="h-3.5 shrink-0" />}
-          <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="shrink-0 p-1">
-            <Heart className={`h-5 w-5 ${liked.has(track.id) ? "fill-[color:var(--accent2)] text-[color:var(--accent2)]" : "text-[color:var(--muted)]"}`} />
-          </button>
-          <button onClick={player.prev} aria-label="Previous track" className="shrink-0 p-1 text-white">
-            <SkipBack className="h-6 w-6 fill-current" />
-          </button>
           <button
             onClick={toggle}
             aria-label={playing ? "Pause" : "Play"}
@@ -544,21 +538,27 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           >
             {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
           </button>
-          <button onClick={player.next} aria-label="Next track" className="shrink-0 p-1 text-white">
+        </div>
+        <div className="flex items-center gap-1">
+          <button onClick={() => toggleLike(track.id)} aria-label="Like current track" className="grid h-11 w-11 shrink-0 place-items-center">
+            <Heart className={`h-5 w-5 ${liked.has(track.id) ? "fill-[color:var(--accent2)] text-[color:var(--accent2)]" : "text-[color:var(--muted)]"}`} />
+          </button>
+          <button onClick={player.prev} aria-label="Previous track" className="grid h-11 w-11 shrink-0 place-items-center text-white">
+            <SkipBack className="h-6 w-6 fill-current" />
+          </button>
+          <button onClick={player.next} aria-label="Next track" className="grid h-11 w-11 shrink-0 place-items-center text-white">
             <SkipForward className="h-6 w-6 fill-current" />
           </button>
-        </div>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="w-8 text-right text-[10px] tabular-nums text-[color:var(--muted)]">{fmt(time)}</span>
+          <span className="w-8 shrink-0 text-right text-[10px] tabular-nums text-[color:var(--muted)]">{fmt(time)}</span>
           {seekBar("min-w-0 flex-1")}
-          <span className="w-8 text-[10px] tabular-nums text-[color:var(--muted)]">{fmt(duration)}</span>
+          <span className="w-8 shrink-0 text-[10px] tabular-nums text-[color:var(--muted)]">{fmt(duration)}</span>
         </div>
       </div>
 
       {/* ---------- Floating pill bottom nav (mobile / tablet) ---------- */}
       <nav
         aria-label="Primary"
-        className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 grid grid-cols-6 rounded-full border border-[color:var(--border)] bg-[var(--bg)] px-1.5 py-1.5 lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 grid grid-cols-6 rounded-full border border-[color:var(--border)] bg-[var(--bg)] px-1.5 py-1 lg:hidden"
       >
         {BOTTOM_NAV.map((item) => (
           <Link
@@ -566,11 +566,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             key={item.href}
             href={item.href}
             aria-current={isActive(item.href) ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-semibold ${
+            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-full py-1 text-[10px] font-semibold ${
               isActive(item.href) ? "bg-[var(--surface)] text-[color:var(--accent2)]" : "text-[color:var(--muted)]"
             }`}
           >
-            <item.icon className="h-5.5 w-5.5" strokeWidth={isActive(item.href) ? 2.4 : 2} />
+            <item.icon className="h-5 w-5" strokeWidth={isActive(item.href) ? 2.4 : 2} />
             {item.label}
           </Link>
         ))}

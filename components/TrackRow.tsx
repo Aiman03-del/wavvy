@@ -23,7 +23,7 @@ export function SongActions({ t, className = "" }: { t: Track; className?: strin
         onClick={() => toggleLike(t.id)}
         aria-label={isLiked ? `Unlike ${t.title}` : `Like ${t.title}`}
         aria-pressed={isLiked}
-        className="grid h-8 w-8 place-items-center rounded-full"
+        className="grid h-11 w-11 place-items-center rounded-full"
       >
         <Heart
           className={`h-[18px] w-[18px] ${
@@ -37,7 +37,7 @@ export function SongActions({ t, className = "" }: { t: Track; className?: strin
           aria-label={`Add ${t.title} to a playlist`}
           aria-haspopup="menu"
           aria-expanded={menuTrack?.id === t.id}
-          className="grid h-8 w-8 place-items-center rounded-full text-[color:var(--muted)] hover:text-white"
+          className="grid h-11 w-11 place-items-center rounded-full text-[color:var(--muted)] hover:text-white"
         >
           <ListPlus className="h-5 w-5" />
         </button>
@@ -76,7 +76,7 @@ export default function TrackRow({ t, i, list }: { t: Track; i: number; list: Tr
   };
   return (
     <div
-      className={`group grid grid-cols-[18px_minmax(0,1fr)_36px_auto] items-center gap-2 rounded-md border border-[color:var(--border)] bg-[var(--surface)] px-3 py-2.5 my-1.5 sm:grid-cols-[20px_minmax(0,1fr)_minmax(0,0.75fr)_56px_32px_36px_auto] sm:gap-3 sm:px-4 ${
+      className={`group grid grid-cols-[18px_minmax(0,1fr)_44px_auto] items-center gap-2 rounded-md border border-[color:var(--border)] bg-[var(--surface)] px-3 py-2.5 my-1.5 sm:grid-cols-[20px_minmax(0,1fr)_minmax(0,0.75fr)_56px_32px_44px_auto] sm:gap-3 sm:px-4 ${
         isCurrent ? "!bg-[var(--surface-hover)] !border-[color:var(--accent)]" : "hover:bg-[var(--surface-hover)]"
       }`}
     >
@@ -120,7 +120,7 @@ export default function TrackRow({ t, i, list }: { t: Track; i: number; list: Tr
         onClick={() => (isCurrent ? toggle() : playTrack(list, list.indexOf(t)))}
         aria-label={`${isCurrent && playing ? "Pause" : "Play"} ${t.title} by ${t.artist}`}
         title={isCurrent && playing ? "Pause" : "Play"}
-        className="btn-press grid h-9 w-9 shrink-0 place-items-center justify-self-center rounded-full text-white"
+        className="btn-press grid h-11 w-11 shrink-0 place-items-center justify-self-center rounded-full text-white"
         style={{ background: "var(--accent)" }}
       >
         {isCurrent && playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
@@ -132,14 +132,14 @@ export default function TrackRow({ t, i, list }: { t: Track; i: number; list: Tr
 
 export function TrackTableHead() {
   return (
-    <div className="hidden grid-cols-[20px_minmax(0,1fr)_minmax(0,0.75fr)_56px_32px_36px_auto] items-center gap-3 px-4 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--muted)] sm:grid">
+    <div className="hidden grid-cols-[20px_minmax(0,1fr)_minmax(0,0.75fr)_56px_32px_44px_auto] items-center gap-3 px-4 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--muted)] sm:grid">
       <span className="text-center">#</span>
       <span>Title</span>
       <span>Album</span>
       <span className="text-right">Time</span>
       <span />
       <span />
-      <span className="w-[68px]" />
+      <span className="w-[88px]" />
     </div>
   );
 }

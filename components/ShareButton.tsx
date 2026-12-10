@@ -68,7 +68,7 @@ export default function ShareButton({
       onClick={onShare}
       aria-label={label}
       title="Share"
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[color:var(--muted)] hover:text-white ${className}`}
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[color:var(--muted)] hover:text-white ${className}`}
     >
       {copied ? (
         <Check className={iconClassName} style={{ color: "var(--accent2)" }} />

@@ -57,8 +57,8 @@ export default function LoadingScreen() {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fadeAt = reduced ? 100 : 450;
-    const goneAt = reduced ? 250 : 800;
+    const fadeAt = reduced ? 100 : 500;
+    const goneAt = reduced ? 250 : 850;
     const t1 = setTimeout(() => setPhase("fade"), fadeAt);
     const t2 = setTimeout(() => setPhase("gone"), goneAt);
     return () => {
@@ -71,7 +71,7 @@ export default function LoadingScreen() {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] grid place-items-center bg-[var(--bg)] transition-opacity duration-400 ${
+      className={`splash-screen fixed inset-0 z-[100] grid place-items-center bg-[var(--bg)] transition-opacity duration-400 ${
         phase === "fade" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
