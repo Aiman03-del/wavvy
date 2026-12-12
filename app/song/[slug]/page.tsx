@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const song = await findSong(slug);
-  if (!song) return { title: "Song not found | Wavvy" };
+  if (!song) notFound();
   const title = `${song.title} — ${song.artist} | Wavvy`;
   const description = `Listen to ${song.title} by ${song.artist} free on Wavvy. Trending tracks, playlists and synced lyrics, no ads.`;
   const url = `${SITE_URL}/song/${song.slug}`;
