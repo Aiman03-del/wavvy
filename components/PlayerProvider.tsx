@@ -79,6 +79,15 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   // opens; that must NOT be mistaken for the user pressing pause, or
   // auto-resume can never fire. Only explicit pause/stop clears this.
   const wantPlayingRef = useRef(false);
+  // When the page was last hidden. Chrome/Android fires a Media Session
+  // "pause" action by itself right after the screen locks / app switch
+  // (it pauses media it thinks is backgrounded). Treating that as the
+  // user pressing pause cleared wantPlaying and killed the watchdog —
+  // the song then only resumed when Chrome came back to the front.
+  // A pause action within a few seconds of hiding is the system's,
+  // not the user's; a real lock-screen pause comes later and counts.
+  const hiddenAtRef = useRef(0);
+  const lastWatchdogRef = useRef(0);
   // Last real YouTube player state (1 playing, 2 paused, 0 ended...).
   const ytStateRef = useRef(-1);
   const stateRef = useRef({ queue, queueIndex, shuffle, repeat, playing, time, duration, volume, muted });
@@ -210,11 +219,15 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       v.setUint16(32, 2, true); v.setUint16(34, 16, true);
       wstr(36, "data"); v.setUint32(40, n * 2, true);
       for (let i = 0; i < n; i++)
-        v.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * 25 * i) / rate) * 8000), true);
+        v.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * 20 * i) / rate) * 6000), true);
       keepaliveUrlRef.current = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
       k.src = keepaliveUrlRef.current;
     }
-    k.volume = 0.35;
+    // Full element volume: Chrome only counts a stream as "audible"
+    // (and keeps the page unfrozen / media session alive) above
+    // about -72 dBFS. 20 Hz at this level is well above that for
+    // Chrome's power meter but no phone speaker can reproduce it.
+    k.volume = 1;
     if (k.paused) k.play().catch(() => {});
   }, []);
   const stopKeepalive = useCallback(() => {
@@ -247,6 +260,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   // and again as the page settles; on return, resume if still wanted.
   useEffect(() => {
     const onVis = () => {
+      if (document.visibilityState === "hidden") hiddenAtRef.current = Date.now();
       if (!wantPlayingRef.current) return;
       if (document.visibilityState === "hidden") {
         resumeIfWanted();
@@ -478,13 +492,18 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       if (stateRef.current.playing) resumeIfWanted();
       else toggle();
     });
-    set("pause", () => pause());
+    // System-initiated pause right after hiding (screen lock / app
+    // switch) must not clear user intent — see hiddenAtRef. A genuine
+    // lock-screen/notification pause arrives after that window.
+    const systemPause = () =>
+      document.visibilityState === "hidden" && Date.now() - hiddenAtRef.current < 4000;
+    set("pause", () => { if (systemPause()) { resumeIfWanted(); } else pause(); });
     set("previoustrack", () => prev());
     set("nexttrack", () => next());
     set("seekto", (d) => { if (typeof d.seekTime === "number") seek(d.seekTime); });
     set("seekbackward", (d) => seek(stateRef.current.time - (d.seekOffset || 10)));
     set("seekforward", (d) => seek(stateRef.current.time + (d.seekOffset || 10)));
-    set("stop", () => pause());
+    set("stop", () => { if (!systemPause()) pause(); });
   }, [current, playing, toggle, pause, prev, next, seek, resumeIfWanted]);
 
   // Position state separately: reassigning metadata + handlers on every
@@ -635,6 +654,18 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
         loop
         preload="auto"
         aria-hidden="true"
+        onTimeUpdate={() => {
+          // Timer-driven watchdog can be frozen/throttled in the
+          // background, but media-element events keep firing while
+          // this loop plays. Use them as the real watchdog clock:
+          // while hidden and the user still wants the song, keep
+          // telling the YouTube embed to play, unmuted.
+          if (!wantPlayingRef.current || document.visibilityState !== "hidden") return;
+          const now = Date.now();
+          if (now - lastWatchdogRef.current < 800) return;
+          lastWatchdogRef.current = now;
+          resumeIfWanted();
+        }}
         onPause={() => {
           // Paused by the system (audio-focus loss / freeze) while the
           // user still wants the song: take it back. Explicit pauses
