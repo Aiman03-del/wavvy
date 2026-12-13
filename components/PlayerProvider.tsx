@@ -186,10 +186,35 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
        YouTube can still win — installing the PWA helps, uploaded
        audio is the only guaranteed background path. No audio is ever
        downloaded/ripped from YouTube. */
+  const keepaliveUrlRef = useRef<string>("");
   const startKeepalive = useCallback(() => {
     const k = keepaliveRef.current;
     if (!k) return;
-    k.volume = 0.2; // file is ~-34 dB/25 Hz; low level so it can never duck or mask the song
+    // Android only: on iOS a second audio element can pause the song.
+    if (!/Android/i.test(navigator.userAgent)) return;
+    if (!keepaliveUrlRef.current) {
+      // Generate the loop in-page instead of loading /keepalive.wav:
+      // that file is produced by a prebuild script Vercel does not run,
+      // so in production it 404s and the keepalive never played at all
+      // (the real reason background playback died). 12 s long so the
+      // browser counts it as eligible media (>3 s), 25 Hz so phone
+      // speakers cannot reproduce it, level high enough to register
+      // as audible playback so Android does not freeze the page.
+      const rate = 11025, seconds = 12, n = rate * seconds;
+      const buf = new ArrayBuffer(44 + n * 2);
+      const v = new DataView(buf);
+      const wstr = (off: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(off + i, t.charCodeAt(i)); };
+      wstr(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); wstr(8, "WAVEfmt ");
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      wstr(36, "data"); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++)
+        v.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * 25 * i) / rate) * 8000), true);
+      keepaliveUrlRef.current = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+      k.src = keepaliveUrlRef.current;
+    }
+    k.volume = 0.35;
     if (k.paused) k.play().catch(() => {});
   }, []);
   const stopKeepalive = useCallback(() => {
@@ -204,10 +229,12 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       // Even if state says "playing", it may be playing MUTED after a
       // background resume — always re-assert unMute + volume.
       applyYtSettings();
-      if (ytStateRef.current !== 1) {
-        ytCommand("playVideo");
-        applyYtSettings();
-      }
+      // Always send playVideo: when hidden, infoDelivery stops and
+      // ytStateRef stays stale at 1 while YouTube has really paused,
+      // so gating on it meant the watchdog never actually resumed.
+      // playVideo on an already-playing player is a harmless no-op.
+      ytCommand("playVideo");
+      applyYtSettings();
     } else if (audioRef.current?.paused && !audioRef.current.ended) {
       audioRef.current.play().catch(() => {});
     }
@@ -231,6 +258,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     const onPageHide = () => resumeIfWanted();
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageHide);
+    window.addEventListener("focus", onPageHide);
     // Watchdog: while hidden and the user still wants playback, keep
     // asking the embed to play (keepalive audio prevents timer freeze).
     const iv = setInterval(() => {
@@ -239,6 +268,8 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     return () => {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageHide);
+      window.removeEventListener("focus", onPageHide);
       clearInterval(iv);
     };
   }, [resumeIfWanted]);
@@ -454,10 +485,20 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     set("seekbackward", (d) => seek(stateRef.current.time - (d.seekOffset || 10)));
     set("seekforward", (d) => seek(stateRef.current.time + (d.seekOffset || 10)));
     set("stop", () => pause());
+  }, [current, playing, toggle, pause, prev, next, seek, resumeIfWanted]);
+
+  // Position state separately: reassigning metadata + handlers on every
+  // 500 ms progress tick churns Android's media notification/session.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
     if (duration > 0 && Number.isFinite(duration)) {
-      try { ms.setPositionState({ duration, position: Math.min(time, duration), playbackRate: 1 }); } catch {}
+      try {
+        navigator.mediaSession.setPositionState({
+          duration, position: Math.min(time, duration), playbackRate: 1,
+        });
+      } catch {}
     }
-  }, [current, playing, time, duration, toggle, pause, prev, next, seek, resumeIfWanted]);
+  }, [time, duration]);
 
   const setVolumeClamped = useCallback((v: number) => {
     setVolume(Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.8)));
@@ -589,7 +630,18 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       {/* Persistent playback elements — mounted once in the root layout. */}
       {/* Near-inaudible keepalive loop for YouTube songs only (see
           startKeepalive). Never shown, no controls. */}
-      <audio ref={keepaliveRef} src="/keepalive.wav" loop preload="auto" aria-hidden="true" />
+      <audio
+        ref={keepaliveRef}
+        loop
+        preload="auto"
+        aria-hidden="true"
+        onPause={() => {
+          // Paused by the system (audio-focus loss / freeze) while the
+          // user still wants the song: take it back. Explicit pauses
+          // clear wantPlayingRef first, so this never fights the user.
+          if (wantPlayingRef.current) setTimeout(startKeepalive, 300);
+        }}
+      />
       <audio
         ref={audioRef}
         preload="auto"

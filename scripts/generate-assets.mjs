@@ -55,7 +55,7 @@ function makePng(size) {
   ]);
 }
 function makeWav() {
-  const rate = 22050, seconds = 2, n = rate * seconds;
+  const rate = 11025, seconds = 12, n = rate * seconds;
   const data = Buffer.alloc(44 + n * 2);
   data.write("RIFF", 0); data.writeUInt32LE(36 + n * 2, 4);
   data.write("WAVEfmt ", 8); data.writeUInt32LE(16, 16);
