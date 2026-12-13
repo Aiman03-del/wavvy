@@ -9,7 +9,7 @@
  *   precached (they cost ~150 kB on first visit); they cache on use.
  * - /api/* and cross-origin (YouTube, thumbnails): never cached here.
  */
-const CACHE = "wavvy-shell-v3";
+const CACHE = "wavvy-shell-v4";
 const PRECACHE = ["/", "/icon-192.png", "/manifest.webmanifest"];
 const NEVER_CACHE_PAGE = /^\/(api|admin|login|register)(\/|$)/;
 

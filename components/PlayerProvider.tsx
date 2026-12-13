@@ -88,6 +88,17 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   // not the user's; a real lock-screen pause comes later and counts.
   const hiddenAtRef = useRef(0);
   const lastWatchdogRef = useRef(0);
+  // Stall detection: last time the YouTube progress actually advanced.
+  // If we are hidden, want playback, and progress has not moved for a
+  // few seconds, plain playVideo is being ignored by the embed — the
+  // watchdog then escalates (re-assert media session, seek-nudge).
+  const lastProgressRef = useRef({ t: -1, at: 0 });
+  const lastEscalateRef = useRef(0);
+  const lastMsAssertRef = useRef(0);
+  // Parallel WebAudio keepalive: a media element can be paused by the
+  // system on app switch, but an AudioContext oscillator is a separate
+  // audible stream that keeps the page unfrozen so timers/watchdog run.
+  const oscRef = useRef<{ ctx: AudioContext; gain: GainNode } | null>(null);
   // Last real YouTube player state (1 playing, 2 paused, 0 ended...).
   const ytStateRef = useRef(-1);
   const stateRef = useRef({ queue, queueIndex, shuffle, repeat, playing, time, duration, volume, muted });
@@ -229,9 +240,52 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     // Chrome's power meter but no phone speaker can reproduce it.
     k.volume = 1;
     if (k.paused) k.play().catch(() => {});
+    // Parallel oscillator stream (see oscRef). 20 Hz, low gain: counts
+    // as audible for Chrome's freeze exemption, inaudible on speakers.
+    try {
+      if (!oscRef.current) {
+        const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AC) {
+          const ctx = new AC();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.frequency.value = 20;
+          gain.gain.value = 0.03;
+          osc.connect(gain).connect(ctx.destination);
+          osc.start();
+          oscRef.current = { ctx, gain };
+        }
+      }
+      if (oscRef.current?.ctx.state === "suspended") void oscRef.current.ctx.resume().catch(() => {});
+    } catch {}
   }, []);
   const stopKeepalive = useCallback(() => {
     keepaliveRef.current?.pause();
+    try { void oscRef.current?.ctx.suspend().catch(() => {}); } catch {}
+  }, []);
+  // Re-assert OUR media session (metadata + handlers + playing state).
+  // The YouTube iframe sets its own session; when it self-pauses on
+  // hide, Android sees a paused session and can freeze/kill the page.
+  // Reclaiming the session while hidden keeps the media notification
+  // (and the page) alive. Throttled to every 2 s.
+  const assertMediaSession = useCallback(() => {
+    if (!("mediaSession" in navigator)) return;
+    const now = Date.now();
+    if (now - lastMsAssertRef.current < 2000) return;
+    lastMsAssertRef.current = now;
+    const song = stateRef.current.queue[stateRef.current.queueIndex];
+    if (!song) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: song.title, artist: song.artist, album: song.album || "Wavvy",
+        artwork: song.cover
+          ? [{ src: song.cover, sizes: "512x512" }]
+          : song.youtubeId
+            ? [{ src: `https://i.ytimg.com/vi/${song.youtubeId}/hqdefault.jpg`, sizes: "480x360" }]
+            : [],
+      });
+      navigator.mediaSession.playbackState = "playing";
+    } catch {}
   }, []);
   const resumeIfWanted = useCallback(() => {
     if (!wantPlayingRef.current) return;
@@ -239,6 +293,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (!song) return;
     if (song.youtubeId) {
       startKeepalive();
+      assertMediaSession();
       // Even if state says "playing", it may be playing MUTED after a
       // background resume — always re-assert unMute + volume.
       applyYtSettings();
@@ -248,13 +303,27 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
       // playVideo on an already-playing player is a harmless no-op.
       ytCommand("playVideo");
       applyYtSettings();
+      // Stall escalation: hidden + progress frozen >4 s means the
+      // embed is ignoring playVideo. A tiny seek-nudge forces the
+      // player to re-buffer and start again even while hidden.
+      if (document.visibilityState === "hidden") {
+        const now = Date.now();
+        const lp = lastProgressRef.current;
+        if (lp.at && now - lp.at > 4000 && now - lastEscalateRef.current > 5000) {
+          lastEscalateRef.current = now;
+          const t = stateRef.current.time;
+          if (t > 0) ytCommand("seekTo", [t + 0.05, true]);
+          ytCommand("playVideo");
+          applyYtSettings();
+        }
+      }
     } else if (audioRef.current?.paused && !audioRef.current.ended) {
       audioRef.current.play().catch(() => {});
     }
     if ("mediaSession" in navigator) {
       try { navigator.mediaSession.playbackState = "playing"; } catch {}
     }
-  }, [ytCommand, applyYtSettings, startKeepalive]);
+  }, [ytCommand, applyYtSettings, startKeepalive, assertMediaSession]);
 
   // Screen lock / app switch: fight the hidden-embed pause immediately
   // and again as the page settles; on return, resume if still wanted.
@@ -570,7 +639,11 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
           // so the play/pause button does not flicker while loading.
         };
         if (data.event === "infoDelivery" && data.info && typeof data.info === "object") {
-          if (typeof data.info.currentTime === "number") pushTime(data.info.currentTime);
+          if (typeof data.info.currentTime === "number") {
+            pushTime(data.info.currentTime);
+            if (Math.abs(data.info.currentTime - lastProgressRef.current.t) > 0.2)
+              lastProgressRef.current = { t: data.info.currentTime, at: Date.now() };
+          }
           if (typeof data.info.duration === "number" && data.info.duration > 0)
             setDuration((prev) =>
               Math.abs(prev - (data.info as { duration: number }).duration) > 0.5
@@ -755,7 +828,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
                 ytCommand("pauseVideo");
               }
             }}
-            src={`https://www.youtube-nocookie.com/embed/${current.youtubeId}?autoplay=0&start=${resumeStartRef.current}&rel=0&enablejsapi=1&controls=0&playsinline=1&mute=0&vq=small`}
+            src={`https://www.youtube.com/embed/${current.youtubeId}?autoplay=0&start=${resumeStartRef.current}&rel=0&enablejsapi=1&controls=0&playsinline=1&mute=0&vq=small`}
             title=""
             aria-hidden="true"
             tabIndex={-1}

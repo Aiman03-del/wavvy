@@ -22,7 +22,30 @@ export default function PwaRegister() {
     if ("serviceWorker" in navigator && typeof navigator.serviceWorker?.register === "function") {
       // Register after first paint/idle so it never competes with
       // the page itself on slow mobile data.
-      const register = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+      const register = () => {
+        navigator.serviceWorker.register("/sw.js").then((reg) => {
+          // Check for a newer worker on every return to the app, so a
+          // deploy (e.g. a player fix) reaches the phone promptly
+          // instead of the cached shell running old code for days.
+          const check = () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); };
+          document.addEventListener("visibilitychange", check);
+          window.addEventListener("focus", check);
+        }).catch(() => {});
+        // New worker took control (new deploy): reload ONCE so the
+        // fresh HTML/JS actually runs. Guarded per tab session and
+        // skipped while music is playing so it never cuts a song.
+        let reloading = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (reloading) return;
+          try {
+            if (sessionStorage.getItem("wavvy-sw-reloaded") === "1") return;
+            if (document.body.dataset.wavvyPlaying === "1") return;
+            sessionStorage.setItem("wavvy-sw-reloaded", "1");
+          } catch {}
+          reloading = true;
+          window.location.reload();
+        });
+      };
       if (document.readyState === "complete") {
         if (window.requestIdleCallback) window.requestIdleCallback(register, { timeout: 4000 });
         else window.setTimeout(register, 1500);
