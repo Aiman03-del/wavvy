@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { del } from "@vercel/blob";
 import { isAdmin } from "@/lib/server/auth";
 import { readJson, readTracks, writeTracks } from "@/lib/server/store";
@@ -26,10 +27,22 @@ export async function GET() {
       }
     }
     if (changed) await writeTracks(tracks).catch(() => {});
-    if (await isAdmin()) return NextResponse.json({ tracks });
-    return NextResponse.json({ tracks: tracks.map((t) => ({ ...t, addedBy: t.addedBy ? { id: "", name: t.addedBy.name } : undefined })) });
+    // The admin payload carries full addedBy details, so it must never be
+    // shared-cached. Only the stripped public payload gets the CDN cache.
+    if (await isAdmin())
+      return NextResponse.json(
+        { tracks },
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
+    return NextResponse.json(
+      { tracks: tracks.map((t) => ({ ...t, addedBy: t.addedBy ? { id: "", name: t.addedBy.name } : undefined })) },
+      { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+    );
   } catch {
-    return NextResponse.json({ tracks: [], error: "Storage unavailable." }, { status: 200 });
+    return NextResponse.json(
+      { tracks: [], error: "Storage unavailable." },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }
 
@@ -75,6 +88,7 @@ export async function POST(req: Request) {
   if (dup) return duplicateResponse(dup);
   tracks.unshift(track);
   await writeTracks(tracks);
+  revalidatePath("/api/tracks");
   after(() => ensureArtistPhoto(track.artist));
   return NextResponse.json({ track }, { status: 201 });
 }
@@ -99,6 +113,7 @@ export async function PATCH(req: Request) {
     track.lyricTimes = parsed.lyricTimes;
   }
   await writeTracks(tracks);
+  revalidatePath("/api/tracks");
   after(() => ensureArtistPhoto(track.artist));
   return NextResponse.json({ track });
 }
@@ -111,6 +126,7 @@ export async function DELETE(req: Request) {
   const track = tracks.find((t) => t.id === id);
   if (!track) return NextResponse.json({ error: "Track not found." }, { status: 404 });
   await writeTracks(tracks.filter((t) => t.id !== id));
+  revalidatePath("/api/tracks");
   // Best-effort cleanup of uploaded files (external URLs are left alone).
   const blobUrls = [track.audioUrl, track.coverUrl].filter(
     (u): u is string => !!u && u.includes(".blob.vercel-storage.com/")
