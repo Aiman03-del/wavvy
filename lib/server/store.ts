@@ -21,7 +21,17 @@ export async function readTracks(): Promise<StoredTrack[]> {
   return Array.isArray(data) ? data : [];
 }
 
-export async function writeTracks(tracks: StoredTrack[]): Promise<void> {
+export async function writeTracks(
+  tracks: StoredTrack[],
+  opts?: { allowEmpty?: boolean }
+): Promise<void> {
+  // Safety: never wipe a non-empty catalog with an empty write caused by
+  // a transient read failure (readTracks returns [] on fetch errors).
+  if (!tracks.length && !opts?.allowEmpty) {
+    const existing = await readTracks().catch(() => []);
+    if (existing.length)
+      throw new Error("Refusing to overwrite non-empty track catalog with empty list.");
+  }
   await put(META_PATH, JSON.stringify(tracks), {
     access: "public",
     addRandomSuffix: false,

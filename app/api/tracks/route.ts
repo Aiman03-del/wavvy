@@ -125,7 +125,7 @@ export async function DELETE(req: Request) {
   const tracks = await readTracks();
   const track = tracks.find((t) => t.id === id);
   if (!track) return NextResponse.json({ error: "Track not found." }, { status: 404 });
-  await writeTracks(tracks.filter((t) => t.id !== id));
+  await writeTracks(tracks.filter((t) => t.id !== id), { allowEmpty: true });
   revalidatePath("/api/tracks");
   // Best-effort cleanup of uploaded files (external URLs are left alone).
   const blobUrls = [track.audioUrl, track.coverUrl].filter(
